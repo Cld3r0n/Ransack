@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Ransack</title>
+<style>
+  :root {
+    --accent: #e11d48;
+    --accent-glow: rgba(225, 29, 72, 0.35);
+    --bg: #0b0d12;
+    --panel: #12151c;
+    --panel-2: #181c26;
+    --border: #262b38;
+    --text: #e6e8ee;
+    --text-dim: #8a8fa0;
+    --ok: #22c55e;
+    --redirect: #3b82f6;
+    --forbidden: #f59e0b;
+    --fail: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .titlebar {
+    display: flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 10px 0 14px;
+    background: #090a0e;
+    border-bottom: 1px solid var(--border);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .titlebar .mark {
+    width: 16px;
+    height: 16px;
+    margin-right: 8px;
+    color: var(--accent);
+    filter: drop-shadow(0 0 4px var(--accent-glow));
+  }
+  .titlebar .title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+  }
+  .titlebar .spacer { flex: 1; }
+  .win-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    width: 32px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .win-btn:hover { background: var(--panel-2); color: var(--text); }
+  .win-btn.close:hover { background: var(--accent); color: white; }
+
+  .resize-grip {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    cursor: nwse-resize;
+    z-index: 999;
+  }
+  .resize-grip::before {
+    content: "";
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid var(--border);
+    border-bottom: 2px solid var(--border);
+  }
+  .resize-grip:hover::before { border-color: var(--accent); }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+    text-shadow: 0 0 10px var(--accent-glow);
+    white-space: nowrap;
+  }
+  .target-input {
+    flex: 1;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    outline: none;
+  }
+  .target-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.15s;
+  }
+  .btn-scan {
+    background: var(--accent);
+    color: white;
+    padding: 10px 20px;
+    white-space: nowrap;
+  }
+  .btn-scan:hover { filter: brightness(1.15); }
+  .btn-scan:disabled { opacity: 0.5; cursor: not-allowed; }
+  .icon-btn {
+    background: transparent;
+    color: var(--text-dim);
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .icon-btn:hover { background: var(--panel-2); color: var(--accent); }
+
+  .statusbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 20px;
+    font-size: 13px;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .statusbar .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--text-dim);
+  }
+  .statusbar.scanning .dot {
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent-glow);
+    animation: pulse 1s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .filters {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+  .filter-chip {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+  }
+  .filter-chip.active {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 20px 20px;
+  }
+  table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-top: 16px;
+    font-size: 13px;
+  }
+  th:nth-child(1), td:nth-child(1) { width: 72px; }
+  th:nth-child(3), td:nth-child(3) { width: 80px; }
+  th:nth-child(4), td:nth-child(4) { width: 80px; }
+  th:nth-child(5), td:nth-child(5) { width: 170px; }
+  th:nth-child(6), td:nth-child(6) { width: 140px; }
+  th {
+    text-align: left;
+    color: var(--text-dim);
+    font-weight: 600;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+  }
+  th:hover { color: var(--text); }
+  td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  tr:hover td { background: var(--panel-2); }
+  .status-pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .status-2xx { background: rgba(34,197,94,0.15); color: var(--ok); }
+  .status-3xx { background: rgba(59,130,246,0.15); color: var(--redirect); }
+  .status-4xx { background: rgba(245,158,11,0.15); color: var(--forbidden); }
+  .status-5xx { background: rgba(239,68,68,0.15); color: var(--fail); }
+  .url-cell { color: var(--text); }
+  .row-actions { display: flex; gap: 6px; }
+  .row-actions button {
+    background: transparent;
+    color: var(--text-dim);
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 11px;
+  }
+  .row-actions button:hover { color: var(--accent); border-color: var(--accent); }
+
+  .empty-state {
+    margin-top: 80px;
+    text-align: center;
+    color: var(--text-dim);
+  }
+
+  /* --- panel de ajustes --- */
+  .overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .settings-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    width: 420px;
+  }
+  .settings-panel h2 {
+    margin: 0 0 16px;
+    font-size: 16px;
+    color: var(--accent);
+  }
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 5px;
+  }
+  .field input, .field select {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .field select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238a8fa0' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    cursor: pointer;
+  }
+  .field select option {
+    background: var(--panel-2);
+    color: var(--text);
+  }
+  .settings-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .settings-actions button {
+    padding: 8px 16px;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .settings-actions .save { background: var(--accent); color: white; border: none; }
+</style>
+</head>
+<body>
+
+<div class="titlebar">
+  <svg class="mark" viewBox="0 0 256 256">
+    <rect width="256" height="256" rx="56" fill="#0b0d12"/>
+    <rect x="5" y="5" width="246" height="246" rx="51" fill="none" stroke="currentColor" stroke-width="14"/>
+    <text x="128" y="190" font-family="Arial, Helvetica, sans-serif" font-weight="900"
+          font-size="180" fill="currentColor" text-anchor="middle">R</text>
+  </svg>
+  <span class="title">RANSACK</span>
+  <span class="spacer"></span>
+  <button class="win-btn" id="winMinimize" title="Minimizar">
+    <svg width="12" height="12" viewBox="0 0 12 12"><rect y="5.2" width="12" height="1.6" fill="currentColor"/></svg>
+  </button>
+  <button class="win-btn" id="winMaximize" title="Maximizar">
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4">
+      <rect x="1" y="1" width="10" height="10" rx="1"/>
+    </svg>
+  </button>
+  <button class="win-btn close" id="winClose" title="Cerrar">
+    <svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.6">
+      <line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/>
+    </svg>
+  </button>
+</div>
+
+<button class="resize-grip" id="resizeGrip" title="Arrastra para cambiar el tamaño"></button>
+
+<header>
+  <span class="logo">RANSACK</span>
+  <input id="targetInput" class="target-input" type="text"
+         placeholder="https://objetivo.com (o ya con FUZZ en la ruta)">
+  <button id="scanBtn" class="btn-scan">Escanear</button>
+  <button id="settingsBtn" class="icon-btn" title="Ajustes">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  </button>
+</header>
+
+<div class="statusbar" id="statusbar">
+  <span class="dot"></span>
+  <span id="statusText">Listo</span>
+  <div class="filters" id="filters">
+    <span class="filter-chip active" data-f="all">Todos</span>
+    <span class="filter-chip" data-f="2xx">2xx</span>
+    <span class="filter-chip" data-f="3xx">3xx</span>
+    <span class="filter-chip" data-f="4xx">4xx</span>
+  </div>
+</div>
+
+<main>
+  <table id="resultsTable" style="display:none">
+    <thead>
+      <tr>
+        <th data-sort="status">Estado</th>
+        <th data-sort="url">URL</th>
+        <th data-sort="length">Tamaño</th>
+        <th data-sort="words">Palabras</th>
+        <th>Redirección</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="resultsBody"></tbody>
+  </table>
+  <div class="empty-state" id="emptyState">
+    Mete una URL arriba y pulsa Escanear para empezar a buscar rutas ocultas.
+  </div>
+</main>
+
+<div class="overlay" id="settingsOverlay">
+  <div class="settings-panel">
+    <h2>Ajustes</h2>
+    <div class="field">
+      <label>Motor</label>
+      <select id="cfgEngine">
+        <option value="ffuf">ffuf</option>
+        <option value="gobuster">gobuster</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Wordlist</label>
+      <select id="cfgWordlistPreset">
+        <option value="/usr/share/wordlists/dirb/common.txt">Rápida (dirb common, ~4.6k palabras)</option>
+        <option value="/usr/share/wordlists/dirb/big.txt">Completa (dirb big, ~20k palabras)</option>
+        <option value="custom">Personalizada...</option>
+      </select>
+      <input id="cfgWordlist" type="text" style="margin-top: 8px;" placeholder="Ruta a la wordlist">
+    </div>
+    <div class="field">
+      <label>Hilos</label>
+      <input id="cfgThreads" type="number" min="1" max="200">
+    </div>
+    <div class="field">
+      <label>Timeout (segundos)</label>
+      <input id="cfgTimeout" type="number" min="10">
+    </div>
+    <div class="settings-actions">
+      <button id="cancelSettings">Cancelar</button>
+      <button class="save" id="saveSettings">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function api(method, ...args) {
+  return window.pywebview.api[method](...args);
+}
+
+function copyText(text) {
+  // navigator.clipboard necesita un "contexto seguro" (https/localhost)
+  // que esta ventana no tiene -- execCommand es más viejo pero funciona aquí.
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  document.body.removeChild(ta);
+}
+
+document.getElementById("winMinimize").addEventListener("click", () => api("minimize_window"));
+document.getElementById("winMaximize").addEventListener("click", () => api("toggle_maximize"));
+document.getElementById("winClose").addEventListener("click", () => api("quit_window"));
+document.querySelector(".titlebar").addEventListener("dblclick", (e) => {
+  if (e.target.closest(".win-btn")) return;
+  api("toggle_maximize");
+});
+
+// --- mover la ventana arrastrando la barra de título (a mano, sin easy_drag) ---
+// Las llamadas a Python cruzan un puente JS<->Python que no es gratis --
+// limitamos a una llamada por fotograma (requestAnimationFrame) en vez de
+// una por cada pixel de movimiento del ratón, para no ir a tirones en la VM.
+let dragging = false, dragLastX = 0, dragLastY = 0, dragPendingDx = 0, dragPendingDy = 0, dragFrameQueued = false;
+document.querySelector(".titlebar").addEventListener("mousedown", (e) => {
+  if (e.target.closest(".win-btn")) return;
+  dragging = true;
+  dragLastX = e.screenX;
+  dragLastY = e.screenY;
+  e.preventDefault();
+});
+window.addEventListener("mousemove", (e) => {
+  if (!dragging) return;
+  dragPendingDx += e.screenX - dragLastX;
+  dragPendingDy += e.screenY - dragLastY;
+  dragLastX = e.screenX;
+  dragLastY = e.screenY;
+  if (!dragFrameQueued) {
+    dragFrameQueued = true;
+    requestAnimationFrame(() => {
+      dragFrameQueued = false;
+      if (dragPendingDx === 0 && dragPendingDy === 0) return;
+      api("move_window_by", dragPendingDx, dragPendingDy);
+      dragPendingDx = 0;
+      dragPendingDy = 0;
+    });
+  }
+});
+window.addEventListener("mouseup", () => { dragging = false; });
+
+// --- redimensionar arrastrando la esquina (frameless no trae esto de serie) ---
+// Redimensionar es caro de verdad (recalcula todo el layout de la página),
+// así que aquí no basta con limitar a 1 vez por fotograma: esperamos a que
+// Python termine de aplicar el resize anterior antes de pedir el siguiente.
+// Si no, las peticiones se amontonan más rápido de lo que se procesan y
+// sube la RAM sin control.
+let resizing = false, resizeStartX = 0, resizeStartY = 0, resizeStartW = 0, resizeStartH = 0;
+let resizePendingW = 0, resizePendingH = 0, resizeCallInFlight = false;
+const resizeGrip = document.getElementById("resizeGrip");
+
+resizeGrip.addEventListener("mousedown", (e) => {
+  resizing = true;
+  resizeStartX = e.screenX;
+  resizeStartY = e.screenY;
+  resizeStartW = window.innerWidth;
+  resizeStartH = window.innerHeight;
+  e.preventDefault();
+});
+window.addEventListener("mousemove", (e) => {
+  if (!resizing) return;
+  resizePendingW = resizeStartW + (e.screenX - resizeStartX);
+  resizePendingH = resizeStartH + (e.screenY - resizeStartY);
+});
+
+async function resizeLoop() {
+  while (resizing) {
+    if (!resizeCallInFlight) {
+      resizeCallInFlight = true;
+      await api("resize_window", resizePendingW, resizePendingH);
+      resizeCallInFlight = false;
+    }
+    await new Promise(r => requestAnimationFrame(r));
+  }
+}
+resizeGrip.addEventListener("mousedown", () => resizeLoop());
+
+window.addEventListener("mouseup", () => { resizing = false; });
+
+let allResults = [];
+let currentFilter = "all";
+let sortKey = "status";
+let sortAsc = true;
+
+const targetInput = document.getElementById("targetInput");
+const scanBtn = document.getElementById("scanBtn");
+const statusbar = document.getElementById("statusbar");
+const statusText = document.getElementById("statusText");
+const resultsTable = document.getElementById("resultsTable");
+const resultsBody = document.getElementById("resultsBody");
+const emptyState = document.getElementById("emptyState");
+
+function statusClass(code) {
+  if (code >= 200 && code < 300) return "status-2xx";
+  if (code >= 300 && code < 400) return "status-3xx";
+  if (code >= 400 && code < 500) return "status-4xx";
+  return "status-5xx";
+}
+
+function matchesFilter(r) {
+  if (currentFilter === "all") return true;
+  const group = Math.floor(r.status / 100) + "xx";
+  return group === currentFilter;
+}
+
+function renderResults() {
+  const rows = allResults.filter(matchesFilter);
+  rows.sort((a, b) => {
+    const va = a[sortKey], vb = b[sortKey];
+    const cmp = typeof va === "string" ? va.localeCompare(vb) : va - vb;
+    return sortAsc ? cmp : -cmp;
+  });
+
+  if (rows.length === 0) {
+    resultsTable.style.display = "none";
+    emptyState.style.display = "block";
+    emptyState.textContent = allResults.length
+      ? "Nada coincide con ese filtro."
+      : "Mete una URL arriba y pulsa Escanear para empezar a buscar rutas ocultas.";
+    return;
+  }
+
+  resultsTable.style.display = "table";
+  emptyState.style.display = "none";
+  resultsBody.innerHTML = rows.map(r => `
+    <tr>
+      <td><span class="status-pill ${statusClass(r.status)}">${r.status}</span></td>
+      <td class="url-cell" title="${r.url}">${r.url}</td>
+      <td>${r.length}</td>
+      <td>${r.words ?? "—"}</td>
+      <td title="${r.redirectlocation || ""}">${r.redirectlocation || "—"}</td>
+      <td class="row-actions">
+        <button onclick="api('open_url', '${r.url}')">Abrir</button>
+        <button onclick="copyText('${r.url}')">Copiar</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+document.querySelectorAll("#filters .filter-chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll("#filters .filter-chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    currentFilter = chip.dataset.f;
+    renderResults();
+  });
+});
+
+document.querySelectorAll("th[data-sort]").forEach(th => {
+  th.addEventListener("click", () => {
+    const key = th.dataset.sort;
+    sortAsc = (sortKey === key) ? !sortAsc : true;
+    sortKey = key;
+    renderResults();
+  });
+});
+
+async function runScan() {
+  const target = targetInput.value.trim();
+  if (!target) return;
+
+  scanBtn.disabled = true;
+  statusbar.classList.add("scanning");
+  statusText.textContent = "Escaneando...";
+
+  const res = await api("run_scan", target);
+
+  scanBtn.disabled = false;
+  statusbar.classList.remove("scanning");
+
+  if (res.error) {
+    statusText.textContent = "Error: " + res.error;
+    return;
+  }
+
+  allResults = res.results;
+  statusText.textContent = `${allResults.length} rutas encontradas`;
+  renderResults();
+}
+
+scanBtn.addEventListener("click", runScan);
+targetInput.addEventListener("keydown", e => { if (e.key === "Enter") runScan(); });
+
+// --- ajustes ---
+const settingsOverlay = document.getElementById("settingsOverlay");
+const wordlistPreset = document.getElementById("cfgWordlistPreset");
+const wordlistInput = document.getElementById("cfgWordlist");
+
+document.getElementById("settingsBtn").addEventListener("click", async () => {
+  const cfg = await api("get_settings");
+  document.getElementById("cfgEngine").value = cfg.engine;
+  document.getElementById("cfgThreads").value = cfg.threads;
+  document.getElementById("cfgTimeout").value = cfg.timeout;
+
+  wordlistInput.value = cfg.wordlist;
+  const matchesPreset = [...wordlistPreset.options].some(o => o.value === cfg.wordlist);
+  wordlistPreset.value = matchesPreset ? cfg.wordlist : "custom";
+
+  settingsOverlay.classList.add("open");
+});
+wordlistPreset.addEventListener("change", () => {
+  if (wordlistPreset.value !== "custom") {
+    wordlistInput.value = wordlistPreset.value;
+  }
+});
+document.getElementById("cancelSettings").addEventListener("click", () => {
+  settingsOverlay.classList.remove("open");
+});
+document.getElementById("saveSettings").addEventListener("click", async () => {
+  await api("update_settings",
+    document.getElementById("cfgEngine").value,
+    document.getElementById("cfgWordlist").value,
+    document.getElementById("cfgThreads").value,
+    document.getElementById("cfgTimeout").value,
+  );
+  settingsOverlay.classList.remove("open");
+});
+</script>
+
+</body>
+</html>
