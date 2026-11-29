@@ -1,9 +1,14 @@
+<p align="center">
+  <img src="banner.png" alt="Ransack" width="100%">
+</p>
+
 <h1 align="center">Ransack</h1>
 <p align="center"><i>GUI de recon web para redteam: fuzzing de rutas ocultas con ffuf y gobuster.</i></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python_3.8+-e11d48?style=for-the-badge">
   <img src="https://img.shields.io/badge/plataforma_linux_(kali)-e11d48?style=for-the-badge">
+  <img src="https://img.shields.io/badge/motores_ffuf_%7C_gobuster-e11d48?style=for-the-badge">
   <img src="https://img.shields.io/badge/licencia_MIT-e11d48?style=for-the-badge">
 </p>
 
@@ -38,6 +43,11 @@ nmap) — se usan de forma independiente o encadenados: ExploitRadar
 encuentra el puerto 80/443 abierto → Ransack busca lo que esconde ese
 servidor web.
 
+<p align="center">
+  <img src="capturas/portada.png" alt="Ransack recién abierto" width="85%">
+  <br><sub><b>Así se abre — sin esperar a nada, sin terminal de por medio</b></sub>
+</p>
+
 ## 🚀 Qué hace
 
 - Escaneas una URL directamente desde la GUI, con dos motores
@@ -60,6 +70,11 @@ servidor web.
 - Ventana propia, sin el aspecto genérico de una app de escritorio: barra de
   título, icono, mover/redimensionar y maximizar, todo hecho a medida.
 
+<p align="center">
+  <img src="capturas/escaneo.png" alt="Ransack con un escaneo real contra Metasploitable2" width="100%">
+  <br><sub><b>Escaneo real contra Metasploitable2 — los hallazgos con banderita roja son de riesgo alto</b></sub>
+</p>
+
 ## 📊 ¿En qué se diferencia de hacerlo a mano?
 
 | Tarea | A mano | Con Ransack |
@@ -73,8 +88,11 @@ servidor web.
 <a id="instalacion"></a>
 ## ⚙️ Instalación
 
-> Pensado para **Kali Linux** (o similar), que ya trae Python3/GTK3 de
-> serie. El propio instalador se encarga de todo lo demás.
+> **Pensado para Kali Linux** (o similar), que ya trae Python3/GTK3 de
+> serie. En ambas opciones de abajo, el propio instalador se encarga de
+> todo lo demás (`ffuf`, `gobuster`, `pywebview`...).
+
+### Opción A — Como una app normal, sin terminal después (recomendado)
 
 ```bash
 git clone https://github.com/Cld3r0n/Ransack.git
@@ -83,23 +101,39 @@ chmod +x install.sh
 ./install.sh
 ```
 
-Eso instala las dependencias que falten (`ffuf`, `gobuster`, `librsvg2-bin`,
-`python3-gi`, `gir1.2-gtk-3.0`, y `pywebview` por pip), genera el icono si
-no existe, y registra Ransack como una app normal del sistema — a partir de
-ahí, búscalo por su nombre en el menú de aplicaciones y ábrelo con un clic,
-para siempre, sin volver a tocar la terminal.
+Esto instala todas las dependencias que falten, genera el icono, y
+registra Ransack en el menú de aplicaciones de Kali. A partir de ahí,
+búscalo por su nombre y ábrelo con un clic, para siempre, sin volver a
+tocar la terminal.
 
-Si prefieres lanzarlo directamente sin pasar por el menú de aplicaciones:
+<p align="center">
+  <img src="capturas/ajustes.png" alt="Panel de ajustes de Ransack" width="85%">
+  <br><sub><b>Motor, wordlist, hilos y timeout — todo desde la propia ventana</b></sub>
+</p>
+
+### Opción B — Clonar y ejecutar con Python
+
+Si prefieres lanzarlo directo desde terminal cada vez, sin pasar por el
+menú de aplicaciones:
+
 ```bash
+git clone https://github.com/Cld3r0n/Ransack.git
+cd Ransack
+pip install --user --break-system-packages -r requirements.txt
+sudo apt install -y ffuf gobuster
 python3 ransack_app.py
 ```
+
+Las dos opciones usan exactamente la misma app — la diferencia es solo
+cómo la abres después.
 
 <a id="uso"></a>
 ## 🧭 Uso
 
 1. Escribe la URL objetivo arriba (con o sin `http(s)://`; si no pones
    `FUZZ` en la ruta, se añade solo al final).
-2. Dale a **Escanear**. La ventana no se bloquea mientras el motor trabaja.
+2. Dale a **Escanear**. La ventana no se bloquea mientras el motor
+   trabaja, y puedes **detenerlo** a mitad pulsando el mismo botón.
 3. Revisa la tabla: usa los filtros rápidos (2xx/3xx/4xx/⚑ Destacados) o
    haz clic en una cabecera de columna para ordenar.
 4. Pasa el ratón por encima de una banderita ⚑ para ver por qué se marcó
@@ -131,7 +165,7 @@ aplica al siguiente escaneo que lances.
 | Archivo | Qué hace |
 |---|---|
 | `config.py` | Ajustes persistentes (motor, wordlist, hilos, timeout) |
-| `scan_engine.py` | Lanza ffuf/gobuster de verdad y normaliza su salida al mismo formato |
+| `scan_engine.py` | Lanza ffuf/gobuster de verdad, normaliza su salida al mismo formato y permite cancelarlos a mitad |
 | `recommendations.py` | Detecta patrones de interés en las rutas encontradas y los marca |
 | `report.py` | Junta los hallazgos en un informe `.md` |
 | `ransack_app.py` | Orquestador — la clase `Api` que conecta todo con la interfaz |
@@ -149,6 +183,8 @@ aplica al siguiente escaneo que lances.
 - La detección de hallazgos interesantes es una lista de patrones conocidos,
   no un análisis real de vulnerabilidades — es un atajo para priorizar,
   no un veredicto de seguridad.
+- dirsearch no está como tercer motor a propósito: su salida JSON cambia
+  de forma entre versiones y prefiero no arriesgarme a adivinar el parser.
 - Pensado y probado contra máquinas de laboratorio (Metasploitable2);
   úsalo siempre en entornos para los que tengas autorización.
 
