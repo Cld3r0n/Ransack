@@ -47,6 +47,8 @@ servidor web.
   (200 verde, 301/302 azul, 403 naranja, 5xx rojo).
 - Filtros rápidos por familia de código (2xx/3xx/4xx) y por columna
   (ordena haciendo clic en la cabecera).
+- **Detener un escaneo a mitad** con un clic (el propio botón de Escanear
+  se convierte en Detener) — sin esperar a que acabe o salte el timeout.
 - **Detección automática de hallazgos interesantes**: rutas como `.git`,
   `.env`, paneles de administración, backups o ficheros de configuración se
   marcan con una banderita y una explicación de por qué importan — un

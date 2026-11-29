@@ -51,16 +51,26 @@ class Api:
         # mantienen al día mientras la ventana no está maximizada
         self._geom = {"width": 1000, "height": 650, "x": None, "y": None}
         self._last_scan = None  # {"target": ..., "results": [...]} -- para poder exportarlo
+        self._scan_handle = None  # el escaneo activo ahora mismo, si lo hay -- para poder detenerlo
 
     def run_scan(self, target_url: str):
         engine_fn = scan_engine.ENGINES.get(self.config.engine, scan_engine.run_ffuf)
+        self._scan_handle = scan_engine.ScanHandle()
         try:
-            results = engine_fn(target_url, self.config)
+            results = engine_fn(target_url, self.config, self._scan_handle)
+        except scan_engine.ScanCancelled:
+            return {"cancelled": True}
         except scan_engine.ScanError as e:
             return {"error": str(e)}
+        finally:
+            self._scan_handle = None
         results = recommendations.annotate(results)
         self._last_scan = {"target": target_url, "results": results}
         return {"results": results}
+
+    def stop_scan(self):
+        if self._scan_handle:
+            self._scan_handle.cancel()
 
     def generate_report(self):
         if not self._last_scan:

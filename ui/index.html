@@ -653,19 +653,32 @@ document.querySelectorAll("th[data-sort]").forEach(th => {
   });
 });
 
+let scanning = false;
+
 async function runScan() {
+  if (scanning) {
+    api("stop_scan");
+    return;
+  }
+
   const target = targetInput.value.trim();
   if (!target) return;
 
-  scanBtn.disabled = true;
+  scanning = true;
+  scanBtn.textContent = "Detener";
   statusbar.classList.add("scanning");
   statusText.textContent = "Escaneando...";
 
   const res = await api("run_scan", target);
 
-  scanBtn.disabled = false;
+  scanning = false;
+  scanBtn.textContent = "Escanear";
   statusbar.classList.remove("scanning");
 
+  if (res.cancelled) {
+    statusText.textContent = "Escaneo detenido.";
+    return;
+  }
   if (res.error) {
     statusText.textContent = "Error: " + res.error;
     return;
@@ -678,7 +691,7 @@ async function runScan() {
 }
 
 scanBtn.addEventListener("click", runScan);
-targetInput.addEventListener("keydown", e => { if (e.key === "Enter") runScan(); });
+targetInput.addEventListener("keydown", e => { if (e.key === "Enter" && !scanning) runScan(); });
 
 // --- ajustes ---
 const settingsOverlay = document.getElementById("settingsOverlay");

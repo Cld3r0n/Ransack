@@ -27,12 +27,33 @@ class ScanError(Exception):
     pass
 
 
+class ScanCancelled(Exception):
+    """Se lanza cuando el usuario detiene el escaneo a mitad -- no es un
+    error, es una parada voluntaria, así que la GUI la trata distinto."""
+    pass
+
+
+class ScanHandle:
+    """Permite cancelar un escaneo en marcha desde otro hilo: la Api
+    guarda uno de estos por escaneo activo y lo usa para matar el
+    proceso real si el usuario pulsa 'Detener'."""
+
+    def __init__(self):
+        self.process = None
+        self.cancelled = False
+
+    def cancel(self):
+        self.cancelled = True
+        if self.process is not None:
+            self.process.terminate()
+
+
 def _validate_url(url: str) -> None:
     if not _VALID_URL.match(url):
         raise ScanError(f"'{url}' no parece una URL válida (debe empezar por http:// o https://).")
 
 
-def run_ffuf(target_url: str, config: RansackConfig) -> List[Dict]:
+def run_ffuf(target_url: str, config: RansackConfig, handle: ScanHandle = None) -> List[Dict]:
     """Lanza ffuf contra target_url (debe contener la palabra FUZZ) y
     devuelve la lista de resultados encontrados."""
     _validate_url(target_url.replace("FUZZ", "x"))  # valida la forma, ignorando el marcador
@@ -57,12 +78,21 @@ def run_ffuf(target_url: str, config: RansackConfig) -> List[Dict]:
         "-s",  # modo silencioso: sin la barra de progreso en stdout
     ]
 
+    handle = handle or ScanHandle()
     try:
-        subprocess.run(args, capture_output=True, text=True, timeout=config.timeout)
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        handle.process = proc
+        proc.communicate(timeout=config.timeout)
     except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
         raise ScanError(f"El escaneo superó el límite de {config.timeout}s y se ha cancelado.")
     except FileNotFoundError:
         raise ScanError("ffuf no está instalado. Instálalo con: sudo apt install ffuf")
+
+    if handle.cancelled:
+        output_path.unlink(missing_ok=True)
+        raise ScanCancelled("Escaneo detenido por el usuario.")
 
     if not output_path.exists():
         raise ScanError("ffuf no generó resultados. Revisa que la URL sea accesible.")
@@ -91,7 +121,7 @@ _GOBUSTER_LINE = re.compile(
 )
 
 
-def run_gobuster(target_url: str, config: RansackConfig) -> List[Dict]:
+def run_gobuster(target_url: str, config: RansackConfig, handle: ScanHandle = None) -> List[Dict]:
     """Lanza gobuster (modo dir) contra target_url y devuelve la lista de
     resultados encontrados, en el mismo formato que run_ffuf."""
     base_url = target_url.replace("/FUZZ", "").replace("FUZZ", "").rstrip("/")
@@ -110,15 +140,23 @@ def run_gobuster(target_url: str, config: RansackConfig) -> List[Dict]:
         "--no-error",
     ]
 
+    handle = handle or ScanHandle()
     try:
-        proc = subprocess.run(args, capture_output=True, text=True, timeout=config.timeout)
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        handle.process = proc
+        stdout, _ = proc.communicate(timeout=config.timeout)
     except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
         raise ScanError(f"El escaneo superó el límite de {config.timeout}s y se ha cancelado.")
     except FileNotFoundError:
         raise ScanError("gobuster no está instalado. Instálalo con: sudo apt install gobuster")
 
+    if handle.cancelled:
+        raise ScanCancelled("Escaneo detenido por el usuario.")
+
     results = []
-    for line in proc.stdout.splitlines():
+    for line in stdout.splitlines():
         match = _GOBUSTER_LINE.match(line.strip())
         if not match:
             continue
