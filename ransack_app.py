@@ -4,16 +4,40 @@ No es un widget flotante: es una app normal,
 con su ventana de siempre, pensada para abrir, lanzar un escaneo y mirar
 resultados en una tabla grande.
 """
+import os
+import sys
 import webbrowser
 from dataclasses import asdict
 from pathlib import Path
 
 import webview
 
+import recommendations
+import report
 import scan_engine
-from config import RansackConfig
+from config import CONFIG_DIR, RansackConfig
 
 ICON_PATH = Path(__file__).parent / "icon.png"
+LOCK_FILE = CONFIG_DIR / "ransack.pid"
+
+
+def _already_running() -> bool:
+    """Evita abrir varias copias de Ransack a la vez -- cada instancia (con
+    su propio WebKitWebProcess) se come cientos de MB, y en una VM justa de
+    recursos, acumular varias sin querer la puede tumbar."""
+    if not LOCK_FILE.exists():
+        return False
+    try:
+        pid = int(LOCK_FILE.read_text().strip())
+        os.kill(pid, 0)  # no mata, solo comprueba si ese proceso sigue vivo
+    except (ValueError, OSError):
+        return False  # el PID guardado ya no existe -- lock obsoleto de un cierre brusco
+    return True
+
+
+def _write_lock() -> None:
+    LOCK_FILE.parent.mkdir(parents=True, exist_ok=True)
+    LOCK_FILE.write_text(str(os.getpid()))
 
 
 class Api:
@@ -26,6 +50,7 @@ class Api:
         # tamaño/posición "normal" a los que volver al restaurar — se
         # mantienen al día mientras la ventana no está maximizada
         self._geom = {"width": 1000, "height": 650, "x": None, "y": None}
+        self._last_scan = None  # {"target": ..., "results": [...]} -- para poder exportarlo
 
     def run_scan(self, target_url: str):
         engine_fn = scan_engine.ENGINES.get(self.config.engine, scan_engine.run_ffuf)
@@ -33,7 +58,29 @@ class Api:
             results = engine_fn(target_url, self.config)
         except scan_engine.ScanError as e:
             return {"error": str(e)}
+        results = recommendations.annotate(results)
+        self._last_scan = {"target": target_url, "results": results}
         return {"results": results}
+
+    def generate_report(self):
+        if not self._last_scan:
+            return {"error": "Todavía no se ha escaneado nada."}
+        markdown = report.generate_report(self._last_scan["target"], self._last_scan["results"])
+        safe_name = "".join(c if c.isalnum() else "_" for c in self._last_scan["target"])[:60]
+        default_name = f"ransack-informe-{safe_name}.md"
+
+        selection = self._window.create_file_dialog(
+            webview.SAVE_DIALOG,
+            directory=str(Path.home()),
+            save_filename=default_name,
+            file_types=("Markdown (*.md)", "Todos los ficheros (*.*)"),
+        )
+        if not selection:
+            return {"error": "Exportación cancelada."}
+        out_path = selection[0] if isinstance(selection, (list, tuple)) else selection
+
+        report.save_report(markdown, out_path)
+        return {"path": str(out_path)}
 
     def get_settings(self):
         return asdict(self.config)
@@ -68,7 +115,12 @@ class Api:
             self._maximized = True
 
     def quit_window(self):
+        """self._window.destroy() a veces solo cierra la ventana a la
+        vista, sin matar el proceso de Python de verdad por detrás --
+        forzamos la salida real para no dejar copias fantasma vivas
+        consumiendo RAM de fondo."""
         self._window.destroy()
+        os._exit(0)
 
     def resize_window(self, width, height):
         """Al quitar la barra nativa también se pierden los bordes para
@@ -110,26 +162,34 @@ class Api:
 
 
 def main() -> None:
-    config = RansackConfig.load()
-    api = Api(config)
-    window = webview.create_window(
-        "Ransack",
-        "ui/index.html",
-        js_api=api,
-        width=1000,
-        height=650,
-        min_size=(700, 450),
-        frameless=True,
-        easy_drag=False,
-    )
-    api._window = window
-    try:
-        window.events.resized += api._on_resized
-        window.events.moved += api._on_moved
-    except Exception:
-        pass  # versiones viejas de pywebview sin estos eventos: solo se pierde el restaurar exacto
+    if _already_running():
+        print("Ransack ya está abierto -- cierra esa ventana antes de abrir otra.")
+        sys.exit(0)
+    _write_lock()
 
-    webview.start(icon=str(ICON_PATH) if ICON_PATH.exists() else None)
+    try:
+        config = RansackConfig.load()
+        api = Api(config)
+        window = webview.create_window(
+            "Ransack",
+            "ui/index.html",
+            js_api=api,
+            width=1000,
+            height=650,
+            min_size=(700, 450),
+            frameless=True,
+            easy_drag=False,
+        )
+        api._window = window
+        try:
+            window.events.resized += api._on_resized
+            window.events.moved += api._on_moved
+        except Exception:
+            pass  # versiones viejas de pywebview sin estos eventos: solo se pierde el restaurar exacto
+
+        webview.start(icon=str(ICON_PATH) if ICON_PATH.exists() else None)
+    finally:
+        LOCK_FILE.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
