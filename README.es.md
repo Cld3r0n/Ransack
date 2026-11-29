@@ -43,10 +43,10 @@ verdad en ese servidor aunque no estén enlazados en ningún sitio visible
 > poder cambiar de motor sin acordarte de la sintaxis de cada uno, y que te
 > destaque solo qué hallazgos merece la pena mirar primero.
 
-Nace como proyecto hermano de **[ExploitRadar](https://github.com/Cld3r0n/ExploitRadar)**
-(triage automatizado con nmap) — se usan de forma independiente o
-encadenados: ExploitRadar encuentra el puerto 80/443 abierto → Ransack
-busca lo que esconde ese servidor web.
+Nace como proyecto hermano de **ExploitRadar** (triage automatizado con
+nmap) — se usan de forma independiente o encadenados: ExploitRadar
+encuentra el puerto 80/443 abierto → Ransack busca lo que esconde ese
+servidor web. Puedes visitarlo aquí: **👉 [github.com/Cld3r0n/ExploitRadar](https://github.com/Cld3r0n/ExploitRadar)**
 
 <p align="center">
   <img src="capturas/portada.png" alt="Ransack recién abierto" width="85%">

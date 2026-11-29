@@ -43,10 +43,10 @@ config files...).
 > switching engines without remembering each one's syntax, and having it
 > highlight only the findings actually worth looking at first.
 
-It's a sibling project to **[ExploitRadar](https://github.com/Cld3r0n/ExploitRadar)**
-(automated nmap triage) — used independently or chained together:
-ExploitRadar finds the open 80/443 port → Ransack digs into what that web
-server is hiding.
+It's a sibling project to **ExploitRadar** (automated nmap triage) — used
+independently or chained together: ExploitRadar finds the open 80/443
+port → Ransack digs into what that web server is hiding. Check it out
+here: **👉 [github.com/Cld3r0n/ExploitRadar](https://github.com/Cld3r0n/ExploitRadar)**
 
 <p align="center">
   <img src="capturas/portada.png" alt="Ransack just opened" width="85%">
