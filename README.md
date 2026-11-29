@@ -60,7 +60,7 @@ here: **👉 [github.com/Cld3r0n/ExploitRadar](https://github.com/Cld3r0n/Exploi
   with its own modes).
 - Live results in a table with color-coded HTTP status (200 green,
   301/302 blue, 403 orange, 5xx red).
-- Quick filters by status family (2xx/3xx/4xx) and sortable columns
+- Quick filters by status family (2xx/3xx/4xx/5xx) and sortable columns
   (click a header to sort).
 - **Stop a scan halfway** with one click (the Scan button itself turns
   into Stop) — no need to wait for it to finish or time out.
@@ -138,7 +138,7 @@ open it afterwards.
    don't include `FUZZ` in the path, it's appended automatically).
 2. Click **Scan**. The window doesn't freeze while the engine works, and
    you can **stop it** halfway by clicking the same button.
-3. Check the table: use the quick filters (2xx/3xx/4xx/⚑ Flagged) or
+3. Check the table: use the quick filters (2xx/3xx/4xx/5xx/⚑ Flagged) or
    click a column header to sort.
 4. Hover over a ⚑ badge to see why that finding got flagged.
 5. Use **Open**/**Copy** on any row to dig into it further.

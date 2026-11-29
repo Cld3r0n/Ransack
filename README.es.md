@@ -60,7 +60,7 @@ servidor web. Puedes visitarlo aquí: **👉 [github.com/Cld3r0n/ExploitRadar](h
   **gobuster** (alternativa, con sus propios modos).
 - Resultados en vivo en una tabla con código de color por estado HTTP
   (200 verde, 301/302 azul, 403 naranja, 5xx rojo).
-- Filtros rápidos por familia de código (2xx/3xx/4xx) y por columna
+- Filtros rápidos por familia de código (2xx/3xx/4xx/5xx) y por columna
   (ordena haciendo clic en la cabecera).
 - **Detener un escaneo a mitad** con un clic (el propio botón de Escanear
   se convierte en Detener) — sin esperar a que acabe o salte el timeout.
@@ -139,7 +139,7 @@ cómo la abres después.
    `FUZZ` en la ruta, se añade solo al final).
 2. Dale a **Escanear**. La ventana no se bloquea mientras el motor
    trabaja, y puedes **detenerlo** a mitad pulsando el mismo botón.
-3. Revisa la tabla: usa los filtros rápidos (2xx/3xx/4xx/⚑ Destacados) o
+3. Revisa la tabla: usa los filtros rápidos (2xx/3xx/4xx/5xx/⚑ Destacados) o
    haz clic en una cabecera de columna para ordenar.
 4. Pasa el ratón por encima de una banderita ⚑ para ver por qué se marcó
    ese hallazgo.
