@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="banner.png" alt="Ransack" width="100%">
+  <img src="banner-es.png" alt="Ransack" width="100%">
 </p>
 
 <h1 align="center">Ransack</h1>
