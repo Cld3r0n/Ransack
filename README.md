@@ -3,96 +3,101 @@
 </p>
 
 <h1 align="center">Ransack</h1>
-<p align="center"><i>GUI de recon web para redteam: fuzzing de rutas ocultas con ffuf y gobuster.</i></p>
+<p align="center"><i>Web recon GUI for redteam: fuzzing hidden paths with ffuf and gobuster.</i></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python_3.8+-e11d48?style=for-the-badge">
-  <img src="https://img.shields.io/badge/plataforma_linux_(kali)-e11d48?style=for-the-badge">
-  <img src="https://img.shields.io/badge/motores_ffuf_%7C_gobuster-e11d48?style=for-the-badge">
-  <img src="https://img.shields.io/badge/licencia_MIT-e11d48?style=for-the-badge">
+  <img src="https://img.shields.io/badge/platform_linux_(kali)-e11d48?style=for-the-badge">
+  <img src="https://img.shields.io/badge/engines_ffuf_%7C_gobuster-e11d48?style=for-the-badge">
+  <img src="https://img.shields.io/badge/license_MIT-e11d48?style=for-the-badge">
 </p>
 
 <p align="center">
-  <a href="#que-es"><img src="https://img.shields.io/badge/que_es-1a1a1a?style=for-the-badge"></a>
-  <a href="#instalacion"><img src="https://img.shields.io/badge/instalacion-1a1a1a?style=for-the-badge"></a>
-  <a href="#uso"><img src="https://img.shields.io/badge/uso-1a1a1a?style=for-the-badge"></a>
-  <a href="#ajustes"><img src="https://img.shields.io/badge/ajustes-1a1a1a?style=for-the-badge"></a>
-  <a href="#arquitectura"><img src="https://img.shields.io/badge/arquitectura-1a1a1a?style=for-the-badge"></a>
-  <a href="#limitaciones"><img src="https://img.shields.io/badge/limitaciones-1a1a1a?style=for-the-badge"></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/🇬🇧_English-e11d48?style=for-the-badge"></a>
+  <a href="README.es.md"><img src="https://img.shields.io/badge/🇪🇸_Español-1a1a1a?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  <a href="#what-is-it"><img src="https://img.shields.io/badge/what_is_it-1a1a1a?style=for-the-badge"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/installation-1a1a1a?style=for-the-badge"></a>
+  <a href="#usage"><img src="https://img.shields.io/badge/usage-1a1a1a?style=for-the-badge"></a>
+  <a href="#settings"><img src="https://img.shields.io/badge/settings-1a1a1a?style=for-the-badge"></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/architecture-1a1a1a?style=for-the-badge"></a>
+  <a href="#limitations"><img src="https://img.shields.io/badge/limitations-1a1a1a?style=for-the-badge"></a>
 </p>
 
 <br>
 
-<a id="que-es"></a>
-## 📋 Qué es
+<a id="what-is-it"></a>
+## 📋 What is it
 
-**Ransack** es una GUI de escritorio para la fase de reconocimiento web de un
-pentest: le das una URL, lanza `ffuf` o `gobuster` por ti contra ella con una
-wordlist, y te muestra en una tabla en vivo qué rutas/ficheros existen de
-verdad en ese servidor aunque no estén enlazados en ningún sitio visible
-(paneles de admin, backups, ficheros de configuración olvidados...).
+**Ransack** is a desktop GUI for the web recon phase of a pentest: give it a
+URL, it launches `ffuf` or `gobuster` against it with a wordlist, and shows
+you in a live table which routes/files actually exist on that server even
+if they're not linked anywhere visible (admin panels, backups, forgotten
+config files...).
 
-> No inventa una técnica nueva de fuzzing — usa las mismas herramientas que
-> ya usa todo el mundo. Lo que aporta es la capa alrededor: verlo en una
-> tabla ordenable y filtrable en vez de texto desplazándose en la terminal,
-> poder cambiar de motor sin acordarte de la sintaxis de cada uno, y que te
-> destaque solo qué hallazgos merece la pena mirar primero.
+> It doesn't invent a new fuzzing technique — it uses the same tools
+> everyone already uses. What it adds is the layer around it: seeing it in
+> a sortable, filterable table instead of text scrolling by in a terminal,
+> switching engines without remembering each one's syntax, and having it
+> highlight only the findings actually worth looking at first.
 
-Nace como proyecto hermano de **ExploitRadar** (triage automatizado con
-nmap) — se usan de forma independiente o encadenados: ExploitRadar
-encuentra el puerto 80/443 abierto → Ransack busca lo que esconde ese
-servidor web.
-
-<p align="center">
-  <img src="capturas/portada.png" alt="Ransack recién abierto" width="85%">
-  <br><sub><b>Así se abre — sin esperar a nada, sin terminal de por medio</b></sub>
-</p>
-
-## 🚀 Qué hace
-
-- Escaneas una URL directamente desde la GUI, con dos motores
-  intercambiables: **ffuf** (más flexible y rápido, por defecto) y
-  **gobuster** (alternativa, con sus propios modos).
-- Resultados en vivo en una tabla con código de color por estado HTTP
-  (200 verde, 301/302 azul, 403 naranja, 5xx rojo).
-- Filtros rápidos por familia de código (2xx/3xx/4xx) y por columna
-  (ordena haciendo clic en la cabecera).
-- **Detener un escaneo a mitad** con un clic (el propio botón de Escanear
-  se convierte en Detener) — sin esperar a que acabe o salte el timeout.
-- **Detección automática de hallazgos interesantes**: rutas como `.git`,
-  `.env`, paneles de administración, backups o ficheros de configuración se
-  marcan con una banderita y una explicación de por qué importan — un
-  filtro propio ("⚑ Destacados") las agrupa aparte del resto.
-- Botón para **abrir** cualquier resultado en tu navegador real, o
-  **copiarlo** al portapapeles.
-- **Exporta un informe** en Markdown con los hallazgos destacados primero y
-  la tabla completa después, listo para adjuntar a un reporte de pentest.
-- Ventana propia, sin el aspecto genérico de una app de escritorio: barra de
-  título, icono, mover/redimensionar y maximizar, todo hecho a medida.
+It's a sibling project to **[ExploitRadar](https://github.com/Cld3r0n/ExploitRadar)**
+(automated nmap triage) — used independently or chained together:
+ExploitRadar finds the open 80/443 port → Ransack digs into what that web
+server is hiding.
 
 <p align="center">
-  <img src="capturas/escaneo.png" alt="Ransack con un escaneo real contra Metasploitable2" width="100%">
-  <br><sub><b>Escaneo real contra Metasploitable2 — los hallazgos con banderita roja son de riesgo alto</b></sub>
+  <img src="capturas/portada.png" alt="Ransack just opened" width="85%">
+  <br><sub><b>This is how it opens — no waiting, no terminal needed</b></sub>
 </p>
 
-## 📊 ¿En qué se diferencia de hacerlo a mano?
+## 🚀 What it does
 
-| Tarea | A mano | Con Ransack |
+- Scan a URL straight from the GUI, with two swappable engines: **ffuf**
+  (more flexible and faster, the default) and **gobuster** (alternative,
+  with its own modes).
+- Live results in a table with color-coded HTTP status (200 green,
+  301/302 blue, 403 orange, 5xx red).
+- Quick filters by status family (2xx/3xx/4xx) and sortable columns
+  (click a header to sort).
+- **Stop a scan halfway** with one click (the Scan button itself turns
+  into Stop) — no need to wait for it to finish or time out.
+- **Automatic detection of interesting findings**: paths like `.git`,
+  `.env`, admin panels, backups or config files get flagged with a badge
+  and an explanation of why they matter — a dedicated filter ("⚑
+  Flagged") groups them apart from the rest.
+- Buttons to **open** any result in your real browser, or **copy** it to
+  the clipboard.
+- **Exports a report** in Markdown with the flagged findings first and
+  the full table after, ready to attach to a pentest report.
+- Its own window, without the generic desktop-app look: custom title bar,
+  icon, drag/resize and maximize, all built by hand.
+
+<p align="center">
+  <img src="capturas/escaneo.png" alt="Ransack scanning Metasploitable2" width="100%">
+  <br><sub><b>Real scan against Metasploitable2 — the red-flagged findings are high risk</b></sub>
+</p>
+
+## 📊 How is this different from doing it by hand?
+
+| Task | By hand | With Ransack |
 |---|---|---|
-| Lanzar ffuf/gobuster y leer el resultado | Recordar la sintaxis exacta de cada uno, leer JSON o texto plano | ✅ un clic, tabla ya ordenada y con colores |
-| Saber qué hallazgos importan de verdad | Revisar ruta por ruta a ojo | ✅ se marcan solos con el motivo explicado |
-| Cambiar de wordlist o de motor | Editar el comando a mano cada vez | ✅ desplegables en Ajustes |
-| Abrir un hallazgo en el navegador | Copiar la URL y pegarla aparte | ✅ un botón |
-| Guardar lo encontrado para el informe | Copiar/pegar de la terminal a mano | ✅ informe `.md` generado con un clic |
+| Run ffuf/gobuster and read the output | Remember each one's exact syntax, read JSON or plain text | ✅ one click, already sorted and color-coded |
+| Know which findings actually matter | Review every path by eye | ✅ flagged automatically with the reason explained |
+| Change wordlist or engine | Edit the command by hand every time | ✅ dropdowns in Settings |
+| Open a finding in the browser | Copy the URL and paste it elsewhere | ✅ one button |
+| Save findings for the report | Copy/paste from the terminal by hand | ✅ `.md` report generated with one click |
 
-<a id="instalacion"></a>
-## ⚙️ Instalación
+<a id="installation"></a>
+## ⚙️ Installation
 
-> **Pensado para Kali Linux** (o similar), que ya trae Python3/GTK3 de
-> serie. En ambas opciones de abajo, el propio instalador se encarga de
-> todo lo demás (`ffuf`, `gobuster`, `pywebview`...).
+> **Built for Kali Linux** (or similar), which already ships Python3/GTK3
+> out of the box. In both options below, the installer handles everything
+> else (`ffuf`, `gobuster`, `pywebview`...).
 
-### Opción A — Como una app normal, sin terminal después (recomendado)
+### Option A — As a regular app, no terminal afterwards (recommended)
 
 ```bash
 git clone https://github.com/Cld3r0n/Ransack.git
@@ -101,20 +106,19 @@ chmod +x install.sh
 ./install.sh
 ```
 
-Esto instala todas las dependencias que falten, genera el icono, y
-registra Ransack en el menú de aplicaciones de Kali. A partir de ahí,
-búscalo por su nombre y ábrelo con un clic, para siempre, sin volver a
-tocar la terminal.
+This installs any missing dependencies, generates the icon, and registers
+Ransack in Kali's application menu. From then on, just find it by name and
+open it with a click, forever, without touching the terminal again.
 
 <p align="center">
-  <img src="capturas/ajustes.png" alt="Panel de ajustes de Ransack" width="85%">
-  <br><sub><b>Motor, wordlist, hilos y timeout — todo desde la propia ventana</b></sub>
+  <img src="capturas/ajustes.png" alt="Ransack settings panel" width="85%">
+  <br><sub><b>Engine, wordlist, threads and timeout — all from the window itself</b></sub>
 </p>
 
-### Opción B — Clonar y ejecutar con Python
+### Option B — Clone and run with Python
 
-Si prefieres lanzarlo directo desde terminal cada vez, sin pasar por el
-menú de aplicaciones:
+If you'd rather launch it from a terminal every time, without going
+through the application menu:
 
 ```bash
 git clone https://github.com/Cld3r0n/Ransack.git
@@ -124,70 +128,69 @@ sudo apt install -y ffuf gobuster
 python3 ransack_app.py
 ```
 
-Las dos opciones usan exactamente la misma app — la diferencia es solo
-cómo la abres después.
+Both options run the exact same app — the only difference is how you
+open it afterwards.
 
-<a id="uso"></a>
-## 🧭 Uso
+<a id="usage"></a>
+## 🧭 Usage
 
-1. Escribe la URL objetivo arriba (con o sin `http(s)://`; si no pones
-   `FUZZ` en la ruta, se añade solo al final).
-2. Dale a **Escanear**. La ventana no se bloquea mientras el motor
-   trabaja, y puedes **detenerlo** a mitad pulsando el mismo botón.
-3. Revisa la tabla: usa los filtros rápidos (2xx/3xx/4xx/⚑ Destacados) o
-   haz clic en una cabecera de columna para ordenar.
-4. Pasa el ratón por encima de una banderita ⚑ para ver por qué se marcó
-   ese hallazgo.
-5. Usa **Abrir**/**Copiar** en cualquier fila para investigarla más.
-6. Cuando termines, pulsa el icono de exportar — se abre un diálogo para
-   elegir dónde guardar el informe `.md`.
+1. Type the target URL at the top (with or without `http(s)://`; if you
+   don't include `FUZZ` in the path, it's appended automatically).
+2. Click **Scan**. The window doesn't freeze while the engine works, and
+   you can **stop it** halfway by clicking the same button.
+3. Check the table: use the quick filters (2xx/3xx/4xx/⚑ Flagged) or
+   click a column header to sort.
+4. Hover over a ⚑ badge to see why that finding got flagged.
+5. Use **Open**/**Copy** on any row to dig into it further.
+6. When you're done, click the export icon — a dialog opens to choose
+   where to save the `.md` report.
 
-<a id="ajustes"></a>
-## 🔧 Ajustes
+<a id="settings"></a>
+## 🔧 Settings
 
-Todo se guarda en `~/.config/ransack/config.json` y se mantiene entre
-sesiones.
+Everything is saved to `~/.config/ransack/config.json` and persists
+between sessions.
 
-| Ajuste | Qué es | Notas |
+| Setting | What it is | Notes |
 |---|---|---|
-| **Motor** | Qué herramienta hace el fuzzing real por debajo: ffuf o gobuster | Con la misma wordlist y objetivo, los dos encuentran lo mismo — la diferencia está en velocidad, flexibilidad (ffuf puede fuzzear cualquier parte de la petición, no solo la ruta) y en que gobuster trae otros modos (subdominios, vhosts) que aquí no se usan |
-| **Wordlist** | El fichero de palabras que se prueba como ruta | Desplegable con dos ya instaladas en Kali de serie (`dirb/common.txt` rápida, `dirb/big.txt` completa) + "Personalizada" para meter cualquier otra ruta a mano (por ejemplo si instalas SecLists). Es la misma wordlist para cualquier motor, no cambia entre ffuf y gobuster |
-| **Hilos** | Cuántas peticiones manda el motor en paralelo | Más hilos = escaneo más rápido pero más agresivo (puede saturar el objetivo o disparar un WAF/IDS); menos hilos = más lento pero más discreto |
-| **Timeout** | Segundos máximos que espera Ransack antes de cancelar un escaneo colgado | Súbelo si usas una wordlist muy grande o el objetivo responde lento |
+| **Engine** | Which tool actually does the fuzzing underneath: ffuf or gobuster | With the same wordlist and target, both find the same thing — the difference is speed, flexibility (ffuf can fuzz any part of the request, not just the path), and gobuster having other modes (subdomains, vhosts) not used here |
+| **Wordlist** | The word list tested as paths | Dropdown with two already installed on Kali by default (`dirb/common.txt` fast, `dirb/big.txt` thorough) + "Custom" to type any other path (e.g. if you install SecLists). It's the same wordlist for any engine, it doesn't change between ffuf and gobuster |
+| **Threads** | How many requests the engine sends in parallel | More threads = faster scan but more aggressive (can overload the target or trigger a WAF/IDS); fewer threads = slower but more discreet |
+| **Timeout** | Max seconds Ransack waits before cancelling a stuck scan | Raise it if you're using a very large wordlist or the target responds slowly |
 
-Cambiar un ajuste **no afecta a un escaneo ya en marcha** — el motor externo
-ya se lanzó con los valores que tocaban en ese momento; el cambio solo se
-aplica al siguiente escaneo que lances.
+Changing a setting **doesn't affect a scan already in progress** — the
+external engine already launched with whatever values were set at that
+moment; the change only applies to the next scan you run.
 
-<a id="arquitectura"></a>
-## 🧩 Arquitectura
+<a id="architecture"></a>
+## 🧩 Architecture
 
-| Archivo | Qué hace |
+| File | What it does |
 |---|---|
-| `config.py` | Ajustes persistentes (motor, wordlist, hilos, timeout) |
-| `scan_engine.py` | Lanza ffuf/gobuster de verdad, normaliza su salida al mismo formato y permite cancelarlos a mitad |
-| `recommendations.py` | Detecta patrones de interés en las rutas encontradas y los marca |
-| `report.py` | Junta los hallazgos en un informe `.md` |
-| `ransack_app.py` | Orquestador — la clase `Api` que conecta todo con la interfaz |
-| `ui/index.html` | La interfaz entera (HTML/CSS/JS con pywebview) |
-| `install.sh` | Instala dependencias + icono + entrada de menú, de un tirón |
+| `config.py` | Persistent settings (engine, wordlist, threads, timeout) |
+| `scan_engine.py` | Actually launches ffuf/gobuster, normalizes their output to the same format, and allows cancelling them mid-scan |
+| `recommendations.py` | Detects patterns of interest in found paths and flags them |
+| `report.py` | Puts the findings together into a `.md` report |
+| `ransack_app.py` | Orchestrator — the `Api` class that connects everything to the interface |
+| `ui/index.html` | The whole interface (HTML/CSS/JS with pywebview) |
+| `install.sh` | Installs dependencies + icon + menu entry, in one go |
 
-<a id="limitaciones"></a>
-## ⚠️ Limitaciones
+<a id="limitations"></a>
+## ⚠️ Limitations
 
-- El escaneo es siempre manual, uno por uno — no hay cola ni programación
-  de escaneos.
-- No hace recursividad automática (si encuentra `/admin/`, no vuelve a
-  fuzzear dentro de esa carpeta solo) — tocaría lanzar un segundo escaneo
-  apuntando ahí.
-- La detección de hallazgos interesantes es una lista de patrones conocidos,
-  no un análisis real de vulnerabilidades — es un atajo para priorizar,
-  no un veredicto de seguridad.
-- dirsearch no está como tercer motor a propósito: su salida JSON cambia
-  de forma entre versiones y prefiero no arriesgarme a adivinar el parser.
-- Pensado y probado contra máquinas de laboratorio (Metasploitable2);
-  úsalo siempre en entornos para los que tengas autorización.
+- Scanning is always manual, one at a time — no queue or scheduling.
+- No automatic recursion (if it finds `/admin/`, it won't fuzz inside
+  that folder on its own) — you'd need to launch a second scan pointing
+  there.
+- The interesting-findings detection is a list of known patterns, not a
+  real vulnerability analysis — it's a shortcut for prioritizing, not a
+  security verdict.
+- dirsearch isn't included as a third engine on purpose: its JSON output
+  has changed shape across versions, and I'd rather not risk guessing the
+  parser without being able to test it live.
+- Built and tested against lab machines (Metasploitable2); always use it
+  in environments you're authorized to test.
 
-## 📄 Licencia
+## 📄 License
 
-MIT — usa, copia y modifica lo que quieras, con atribución.
+MIT — use, copy and modify as you like, with attribution.
