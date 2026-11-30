@@ -216,8 +216,9 @@ def run_gobuster_vhost(target_url: str, config: RansackConfig, handle: ScanHandl
     parsed = urlparse(base_url)
     if re.fullmatch(r"[\d.]+", parsed.hostname or ""):
         raise ScanError(
-            "El modo Vhosts necesita un nombre de dominio (ej. http://objetivo.htb), no una IP. "
-            "Si el dominio no resuelve, añádelo antes a /etc/hosts."
+            "El modo Vhosts necesita un nombre de dominio, no una IP. Dale uno a la máquina con: "
+            f'echo "{parsed.hostname} objetivo.htb" | sudo tee -a /etc/hosts '
+            "y escanea http://objetivo.htb (paso a paso en el README)."
         )
 
     wordlist = Path(config.wordlist)

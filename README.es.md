@@ -177,6 +177,42 @@ cómo la abres después.
 7. Cuando termines, pulsa el icono de exportar — se abre un diálogo para
    elegir dónde guardar el informe `.md`.
 
+### 🧭 Modo Vhosts, paso a paso (si nunca lo has hecho)
+
+Un **virtual host (vhost)** es otra web que vive en el mismo servidor y la
+misma IP, y que solo responde si la pides por su nombre
+(`dev.objetivo.htb`, `admin.objetivo.htb`...). Por eso este modo necesita
+un **nombre de dominio, no una IP**: si le das una IP, Ransack te avisa y
+no lanza el escaneo.
+
+Las máquinas de laboratorio (HackTheBox, Metasploitable...) no suelen
+tener un dominio real que tu Kali sepa resolver, así que se lo das tú en
+`/etc/hosts`:
+
+1. Añade la IP de la máquina y un nombre que elijas (ejemplo con
+   Metasploitable2 en `10.0.2.5`):
+   ```bash
+   echo "10.0.2.5 metasploitable.htb" | sudo tee -a /etc/hosts
+   ```
+   En HackTheBox, usa el dominio que te indica la propia máquina (muchas
+   veces lo ves en una redirección al abrir su IP en el navegador).
+2. Comprueba que el nombre funciona:
+   ```bash
+   ping -c 2 metasploitable.htb
+   ```
+   Si responde, ya está.
+3. En Ransack, elige **Vhosts**, escribe `http://metasploitable.htb` y
+   dale a **Escanear**.
+4. Cada vhost que encuentre es una web nueva que investigar: añádelo
+   también a `/etc/hosts` (`10.0.2.5 dev.metasploitable.htb`) y escanéalo
+   en modo **Rutas** y **Tecnologías**.
+
+> **0 vhosts encontrados no es un error**: solo significa que ese servidor
+> tiene una única web (es el caso de Metasploitable2). Para mejores
+> resultados, usa una wordlist de subdominios, como
+> `subdomains-top1million-5000.txt` de SecLists (Ajustes → Wordlist →
+> Personalizada).
+
 <a id="ajustes"></a>
 ## 🔧 Ajustes
 

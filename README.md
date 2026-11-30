@@ -174,6 +174,39 @@ open it afterwards.
 7. When you're done, click the export icon — a dialog opens to choose
    where to save the `.md` report.
 
+### 🧭 Vhosts mode, step by step (if you've never done it)
+
+A **virtual host (vhost)** is another website living on the same server
+and IP, which only answers if you ask for it by its name (`dev.target.htb`,
+`admin.target.htb`...). That's why this mode needs a **domain name, not an
+IP**: if you give it an IP, Ransack warns you and doesn't run the scan.
+
+Lab machines (HackTheBox, Metasploitable...) usually have no real domain
+that your Kali can resolve, so you give them one yourself in `/etc/hosts`:
+
+1. Add the machine's IP and a name of your choice (example with
+   Metasploitable2 at `10.0.2.5`):
+   ```bash
+   echo "10.0.2.5 metasploitable.htb" | sudo tee -a /etc/hosts
+   ```
+   On HackTheBox, use the domain the machine itself shows (you often see
+   it in a redirect when you open its IP in the browser).
+2. Check that the name works:
+   ```bash
+   ping -c 2 metasploitable.htb
+   ```
+   If it replies, you're set.
+3. In Ransack, pick **Vhosts**, type `http://metasploitable.htb` and
+   click **Scan**.
+4. Each vhost found is a new website to investigate: add it to
+   `/etc/hosts` too (`10.0.2.5 dev.metasploitable.htb`) and scan it in
+   **Paths** and **Technologies** mode.
+
+> **0 vhosts found isn't an error**: it just means that server only hosts
+> one website (that's the case with Metasploitable2). For better results,
+> use a subdomain wordlist, like SecLists'
+> `subdomains-top1million-5000.txt` (Settings → Wordlist → Custom).
+
 <a id="settings"></a>
 ## 🔧 Settings
 
