@@ -8,7 +8,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 echo "==> Comprobando dependencias del sistema (puede pedir tu contraseña)..."
-sudo apt install -y ffuf gobuster librsvg2-bin python3-gi gir1.2-gtk-3.0 python3-pip
+sudo apt install -y ffuf gobuster whatweb librsvg2-bin python3-gi gir1.2-gtk-3.0 python3-pip
 
 echo "==> Instalando dependencias de Python..."
 pip install --user --break-system-packages -r requirements.txt
@@ -34,7 +34,7 @@ cat > ~/.local/share/applications/ransack.desktop << EOF
 [Desktop Entry]
 Type=Application
 Name=Ransack
-Comment=Recon web (ffuf/gobuster/dirsearch) para redteam
+Comment=Recon web (rutas, vhosts y tecnologias) para redteam
 Exec=$HOME/.local/bin/Ransack
 Icon=$HOME/.local/share/icons/ransack.png
 Terminal=false

@@ -53,8 +53,16 @@ class Api:
         self._last_scan = None  # {"target": ..., "results": [...]} -- para poder exportarlo
         self._scan_handle = None  # el escaneo activo ahora mismo, si lo hay -- para poder detenerlo
 
-    def run_scan(self, target_url: str):
-        engine_fn = scan_engine.ENGINES.get(self.config.engine, scan_engine.run_ffuf)
+    def run_scan(self, target_url: str, mode: str = "paths"):
+        if mode == "vhosts":
+            engine_fn, annotate = scan_engine.run_gobuster_vhost, recommendations.annotate_vhosts
+        elif mode == "tech":
+            engine_fn, annotate = scan_engine.run_whatweb, recommendations.annotate_tech
+        else:
+            mode = "paths"
+            engine_fn = scan_engine.ENGINES.get(self.config.engine, scan_engine.run_ffuf)
+            annotate = recommendations.annotate
+
         self._scan_handle = scan_engine.ScanHandle()
         try:
             results = engine_fn(target_url, self.config, self._scan_handle)
@@ -64,9 +72,9 @@ class Api:
             return {"error": str(e)}
         finally:
             self._scan_handle = None
-        results = recommendations.annotate(results)
-        self._last_scan = {"target": target_url, "results": results}
-        return {"results": results}
+        results = annotate(results)
+        self._last_scan = {"target": target_url, "results": results, "mode": mode}
+        return {"results": results, "mode": mode}
 
     def stop_scan(self):
         if self._scan_handle:
@@ -75,7 +83,9 @@ class Api:
     def generate_report(self):
         if not self._last_scan:
             return {"error": "Todavía no se ha escaneado nada."}
-        markdown = report.generate_report(self._last_scan["target"], self._last_scan["results"])
+        markdown = report.generate_report(
+            self._last_scan["target"], self._last_scan["results"], self._last_scan["mode"]
+        )
         safe_name = "".join(c if c.isalnum() else "_" for c in self._last_scan["target"])[:60]
         default_name = f"ransack-informe-{safe_name}.md"
 
@@ -158,7 +168,8 @@ class Api:
         """window.open() no sirve de nada dentro del navegador embebido
         de la app (no hay pestañas) — abrimos el navegador real del
         sistema desde Python."""
-        webbrowser.open(url)
+        if str(url).startswith(("http://", "https://")):
+            webbrowser.open(url)
 
     # --- seguimiento de tamaño/posición para poder restaurar bien ---
 

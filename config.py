@@ -11,7 +11,7 @@ CONFIG_FILE = CONFIG_DIR / "config.json"
 DEFAULT_WORDLIST = "/usr/share/wordlists/dirb/common.txt"
 
 DEFAULTS = {
-    "engine": "ffuf",          # ffuf | gobuster | dirsearch
+    "engine": "ffuf",          # ffuf | gobuster (solo para el modo Rutas)
     "wordlist": DEFAULT_WORDLIST,
     "threads": 40,
     "timeout": 180,             # segundos máximo por escaneo

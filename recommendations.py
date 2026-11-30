@@ -1,7 +1,7 @@
 """Capa de inteligencia sobre los resultados en bruto de un escaneo --
-igual que recommendations.py en ExploitRadar, pero para rutas web en vez
-de servicios de nmap: destaca qué hallazgos merece la pena mirar primero
-en vez de dejar al usuario buscarlos a ojo entre decenas de resultados.
+igual que recommendations.py en ExploitRadar, pero para la web: destaca qué
+rutas, vhosts o tecnologías merece la pena mirar primero en vez de dejar al
+usuario buscarlos a ojo entre decenas de resultados.
 """
 import re
 from urllib.parse import urlparse
@@ -52,4 +52,64 @@ def annotate(results):
             if pattern.search(path):
                 r["flag"] = {"label": label, "reason": reason, "risk": risk}
                 break
+    return results
+
+
+# (patrón sobre el primer trozo del vhost, etiqueta, por qué importa, riesgo)
+_VHOST_RULES = [
+    (r"^(dev|develop|staging|stage|test|beta|preprod|uat)\d*$", "Entorno de pruebas/desarrollo",
+     "suele tener menos protecciones, código a medias y modo debug activado", "alta"),
+    (r"^(admin|administrator|panel|manage|cpanel|intranet|internal)\d*$", "Panel interno",
+     "pensado solo para uso interno: prueba credenciales por defecto o débiles", "alta"),
+    (r"^(git|gitlab|gitea|jenkins|ci|jira|grafana|kibana)\d*$", "Herramienta interna de desarrollo",
+     "suelen filtrar código, credenciales o tener versiones con exploits públicos", "alta"),
+    (r"^(backup|old|legacy|db|sql)\d*$", "Servicio antiguo o de datos",
+     "las versiones olvidadas suelen estar sin parchear", "media"),
+    (r"^(api|graphql|portal|vpn|mail|webmail)\d*$", "Servicio expuesto",
+     "amplía la superficie de ataque: revisa qué expone y su versión", "media"),
+]
+_VHOST_COMPILED = [(re.compile(p, re.IGNORECASE), l, why, risk) for p, l, why, risk in _VHOST_RULES]
+
+
+def annotate_vhosts(results):
+    """Igual que annotate(), pero mirando el subdominio del vhost encontrado."""
+    for r in results:
+        first_label = (urlparse(r["url"]).hostname or "").split(".")[0]
+        r["flag"] = None
+        for pattern, label, reason, risk in _VHOST_COMPILED:
+            if pattern.match(first_label):
+                r["flag"] = {"label": label, "reason": reason, "risk": risk}
+                break
+    return results
+
+
+# Tecnologías con una herramienta específica que conviene lanzar después.
+_TECH_TIPS = {
+    "wordpress": ("WordPress", "lanza wpscan para sacar usuarios, plugins y temas vulnerables", "alta"),
+    "phpmyadmin": ("phpMyAdmin", "prueba credenciales por defecto y busca su versión en searchsploit", "alta"),
+    "joomla": ("Joomla", "lanza joomscan para buscar extensiones vulnerables", "media"),
+    "drupal": ("Drupal", "lanza droopescan; varias versiones tienen exploits conocidos (Drupalgeddon)", "media"),
+}
+
+
+def annotate_tech(results):
+    """Marca las tecnologías que dan una pista clara de por dónde seguir: un
+    CMS con escáner propio, o cualquier cosa que enseñe su versión exacta
+    (con la versión ya se puede buscar en searchsploit)."""
+    for r in results:
+        r["flag"] = None
+        r["searchsploit"] = ""
+        tip = _TECH_TIPS.get(r["name"].lower())
+        if tip:
+            label, reason, risk = tip
+            r["flag"] = {"label": label, "reason": reason, "risk": risk}
+        if r["version"]:
+            first_version = r["version"].split(",")[0].strip()
+            r["searchsploit"] = f"searchsploit {r['name']} {first_version}"
+            if not r["flag"]:
+                r["flag"] = {
+                    "label": "Versión expuesta",
+                    "reason": "con la versión exacta se pueden buscar exploits públicos",
+                    "risk": "media",
+                }
     return results

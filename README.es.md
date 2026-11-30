@@ -3,12 +3,13 @@
 </p>
 
 <h1 align="center">Ransack</h1>
-<p align="center"><i>GUI de recon web para redteam: fuzzing de rutas ocultas con ffuf y gobuster.</i></p>
+<p align="center"><i>GUI de recon web para redteam: rutas ocultas, virtual hosts y tecnologías con ffuf, gobuster y whatweb.</i></p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/versión-1.1-e11d48?style=for-the-badge">
   <img src="https://img.shields.io/badge/python_3.8+-e11d48?style=for-the-badge">
   <img src="https://img.shields.io/badge/plataforma_linux_(kali)-e11d48?style=for-the-badge">
-  <img src="https://img.shields.io/badge/motores_ffuf_%7C_gobuster-e11d48?style=for-the-badge">
+  <img src="https://img.shields.io/badge/motores_ffuf_%7C_gobuster_%7C_whatweb-e11d48?style=for-the-badge">
   <img src="https://img.shields.io/badge/licencia_MIT-e11d48?style=for-the-badge">
 </p>
 
@@ -32,10 +33,17 @@
 ## 📋 Qué es
 
 **Ransack** es una GUI de escritorio para la fase de reconocimiento web de un
-pentest: le das una URL, lanza `ffuf` o `gobuster` por ti contra ella con una
-wordlist, y te muestra en una tabla en vivo qué rutas/ficheros existen de
-verdad en ese servidor aunque no estén enlazados en ningún sitio visible
-(paneles de admin, backups, ficheros de configuración olvidados...).
+pentest. Le das una URL y eliges qué quieres encontrar:
+
+- **Rutas**: lanza `ffuf` o `gobuster` con una wordlist y te muestra en una
+  tabla en vivo qué rutas/ficheros existen de verdad en ese servidor
+  aunque no estén enlazados en ningún sitio visible (paneles de admin,
+  backups, ficheros de configuración olvidados...).
+- **Vhosts**: otras webs escondidas en el mismo servidor
+  (`dev.objetivo.htb`, `admin.objetivo.htb`...), con `gobuster vhost`.
+- **Tecnologías**: qué software y versiones hay detrás de la web (Apache
+  2.2.8, PHP 5.2, WordPress...), con `whatweb`, y el comando
+  `searchsploit` listo para copiar por cada versión expuesta.
 
 > No inventa una técnica nueva de fuzzing — usa las mismas herramientas que
 > ya usa todo el mundo. Lo que aporta es la capa alrededor: verlo en una
@@ -53,11 +61,30 @@ servidor web. Puedes visitarlo aquí: **👉 [github.com/Cld3r0n/ExploitRadar](h
   <br><sub><b>Así se abre — sin esperar a nada, sin terminal de por medio</b></sub>
 </p>
 
+## 🆕 Novedades de la v1.1
+
+Sugeridas por la comunidad en los comentarios del post de lanzamiento, ¡gracias! 🙌
+
+- **Modo Vhosts** (`gobuster vhost`): encuentra otras webs servidas por el
+  mismo servidor y marca las jugosas (`dev`, `staging`, `admin`,
+  `jenkins`, `git`...).
+- **Modo Tecnologías** (`whatweb`): identifica servidor, lenguaje, CMS y
+  versiones. Cada versión expuesta trae su comando `searchsploit` listo
+  para copiar, y los CMS con escáner propio (WordPress → `wpscan`, Joomla
+  → `joomscan`...) se marcan con el siguiente paso. La idea original era
+  Wappalyzer, pero dejó de ser open source en 2023; `whatweb` hace lo
+  mismo, es libre y viene en Kali.
+- **Arreglo de seguridad**: los datos que devuelve el servidor escaneado
+  (redirecciones, títulos, versiones) ahora se escapan siempre antes de
+  mostrarlos, para que un objetivo malicioso no pueda inyectar código en
+  la ventana de Ransack.
+
 ## 🚀 Qué hace
 
-- Escaneas una URL directamente desde la GUI, con dos motores
-  intercambiables: **ffuf** (más flexible y rápido, por defecto) y
-  **gobuster** (alternativa, con sus propios modos).
+- Tres modos en la misma ventana: **Rutas**, **Vhosts** y
+  **Tecnologías**, que se cambian con un clic junto al campo del objetivo.
+- En el modo Rutas, dos motores intercambiables: **ffuf** (más flexible y
+  rápido, por defecto) y **gobuster** (alternativa).
 - Resultados en vivo en una tabla con código de color por estado HTTP
   (200 verde, 301/302 azul, 403 naranja, 5xx rojo).
 - Filtros rápidos por familia de código (2xx/3xx/4xx/5xx) y por columna
@@ -95,7 +122,7 @@ servidor web. Puedes visitarlo aquí: **👉 [github.com/Cld3r0n/ExploitRadar](h
 
 > **Pensado para Kali Linux** (o similar), que ya trae Python3/GTK3 de
 > serie. En ambas opciones de abajo, el propio instalador se encarga de
-> todo lo demás (`ffuf`, `gobuster`, `pywebview`...).
+> todo lo demás (`ffuf`, `gobuster`, `whatweb`, `pywebview`...).
 
 ### Opción A — Como una app normal, sin terminal después (recomendado)
 
@@ -125,7 +152,7 @@ menú de aplicaciones:
 git clone https://github.com/Cld3r0n/Ransack.git
 cd Ransack
 pip install --user --break-system-packages -r requirements.txt
-sudo apt install -y ffuf gobuster
+sudo apt install -y ffuf gobuster whatweb
 python3 ransack_app.py
 ```
 
@@ -135,16 +162,19 @@ cómo la abres después.
 <a id="uso"></a>
 ## 🧭 Uso
 
-1. Escribe la URL objetivo arriba (con o sin `http(s)://`; si no pones
-   `FUZZ` en la ruta, se añade solo al final).
-2. Dale a **Escanear**. La ventana no se bloquea mientras el motor
+1. Elige el modo: **Rutas**, **Vhosts** o **Tecnologías**.
+2. Escribe la URL objetivo arriba. En el modo Rutas, si no pones `FUZZ`
+   en la ruta, se añade solo al final. El modo Vhosts necesita un nombre
+   de dominio (ej. `http://objetivo.htb`), no una IP.
+3. Dale a **Escanear**. La ventana no se bloquea mientras el motor
    trabaja, y puedes **detenerlo** a mitad pulsando el mismo botón.
-3. Revisa la tabla: usa los filtros rápidos (2xx/3xx/4xx/5xx/⚑ Destacados) o
+4. Revisa la tabla: usa los filtros rápidos (2xx/3xx/4xx/5xx/⚑ Destacados) o
    haz clic en una cabecera de columna para ordenar.
-4. Pasa el ratón por encima de una banderita ⚑ para ver por qué se marcó
+5. Pasa el ratón por encima de una banderita ⚑ para ver por qué se marcó
    ese hallazgo.
-5. Usa **Abrir**/**Copiar** en cualquier fila para investigarla más.
-6. Cuando termines, pulsa el icono de exportar — se abre un diálogo para
+6. Usa **Abrir**/**Copiar** en cualquier fila para investigarla más (en el
+   modo Tecnologías, **Copiar searchsploit**).
+7. Cuando termines, pulsa el icono de exportar — se abre un diálogo para
    elegir dónde guardar el informe `.md`.
 
 <a id="ajustes"></a>
@@ -155,8 +185,8 @@ sesiones.
 
 | Ajuste | Qué es | Notas |
 |---|---|---|
-| **Motor** | Qué herramienta hace el fuzzing real por debajo: ffuf o gobuster | Con la misma wordlist y objetivo, los dos encuentran lo mismo — la diferencia está en velocidad, flexibilidad (ffuf puede fuzzear cualquier parte de la petición, no solo la ruta) y en que gobuster trae otros modos (subdominios, vhosts) que aquí no se usan |
-| **Wordlist** | El fichero de palabras que se prueba como ruta | Desplegable con dos ya instaladas en Kali de serie (`dirb/common.txt` rápida, `dirb/big.txt` completa) + "Personalizada" para meter cualquier otra ruta a mano (por ejemplo si instalas SecLists). Es la misma wordlist para cualquier motor, no cambia entre ffuf y gobuster |
+| **Motor** | Qué herramienta hace el fuzzing por debajo en el modo **Rutas**: ffuf o gobuster | Con la misma wordlist y objetivo, los dos encuentran lo mismo — la diferencia está en velocidad y flexibilidad (ffuf puede fuzzear cualquier parte de la petición, no solo la ruta). El modo Vhosts usa siempre `gobuster vhost` y Tecnologías usa siempre `whatweb` |
+| **Wordlist** | El fichero de palabras que se prueba como ruta (y como subdominio en el modo Vhosts) | Desplegable con dos ya instaladas en Kali de serie (`dirb/common.txt` rápida, `dirb/big.txt` completa) + "Personalizada" para meter cualquier otra ruta a mano (por ejemplo `subdomains-top1million-5000.txt` de SecLists para vhosts). Es la misma wordlist para cualquier motor |
 | **Hilos** | Cuántas peticiones manda el motor en paralelo | Más hilos = escaneo más rápido pero más agresivo (puede saturar el objetivo o disparar un WAF/IDS); menos hilos = más lento pero más discreto |
 | **Timeout** | Segundos máximos que espera Ransack antes de cancelar un escaneo colgado | Súbelo si usas una wordlist muy grande o el objetivo responde lento |
 
@@ -170,8 +200,8 @@ aplica al siguiente escaneo que lances.
 | Archivo | Qué hace |
 |---|---|
 | `config.py` | Ajustes persistentes (motor, wordlist, hilos, timeout) |
-| `scan_engine.py` | Lanza ffuf/gobuster de verdad, normaliza su salida al mismo formato y permite cancelarlos a mitad |
-| `recommendations.py` | Detecta patrones de interés en las rutas encontradas y los marca |
+| `scan_engine.py` | Lanza de verdad ffuf, gobuster (dir y vhost) y whatweb, normaliza su salida y permite cancelarlos a mitad |
+| `recommendations.py` | Detecta patrones de interés en rutas, vhosts y tecnologías, y los marca |
 | `report.py` | Junta los hallazgos en un informe `.md` |
 | `ransack_app.py` | Orquestador — la clase `Api` que conecta todo con la interfaz |
 | `ui/index.html` | La interfaz entera (HTML/CSS/JS con pywebview) |
@@ -188,6 +218,10 @@ aplica al siguiente escaneo que lances.
 - La detección de hallazgos interesantes es una lista de patrones conocidos,
   no un análisis real de vulnerabilidades — es un atajo para priorizar,
   no un veredicto de seguridad.
+- El modo Vhosts necesita un nombre de dominio; si no resuelve (lo típico
+  en HackTheBox), añádelo antes a `/etc/hosts`.
+- El modo Tecnologías lanza `whatweb` con agresividad 1 (una sola
+  petición, lo más discreto): solo ve lo que revela la página principal.
 - dirsearch no está como tercer motor a propósito: su salida JSON cambia
   de forma entre versiones y prefiero no arriesgarme a adivinar el parser.
 - Pensado y probado contra máquinas de laboratorio (Metasploitable2);

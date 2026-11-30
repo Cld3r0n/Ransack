@@ -110,8 +110,31 @@
     text-shadow: 0 0 10px var(--accent-glow);
     white-space: nowrap;
   }
+  .mode-switch {
+    display: flex;
+    padding: 3px;
+    gap: 2px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+  .mode-switch button {
+    background: transparent;
+    color: var(--text-dim);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .mode-switch button:hover { color: var(--text); }
+  .mode-switch button.active {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 0 10px var(--accent-glow);
+  }
   .target-input {
     flex: 1;
+    min-width: 0;
     background: var(--panel-2);
     border: 1px solid var(--border);
     color: var(--text);
@@ -205,11 +228,17 @@
     margin-top: 16px;
     font-size: 13px;
   }
-  th:nth-child(1), td:nth-child(1) { width: 72px; }
-  th:nth-child(3), td:nth-child(3) { width: 80px; }
-  th:nth-child(4), td:nth-child(4) { width: 80px; }
-  th:nth-child(5), td:nth-child(5) { width: 170px; }
-  th:nth-child(6), td:nth-child(6) { width: 140px; }
+  #resultsTable th:nth-child(1), #resultsTable td:nth-child(1) { width: 72px; }
+  #resultsTable th:nth-child(3), #resultsTable td:nth-child(3) { width: 80px; }
+  #resultsTable th:nth-child(4), #resultsTable td:nth-child(4) { width: 80px; }
+  #resultsTable th:nth-child(5), #resultsTable td:nth-child(5) { width: 170px; }
+  #resultsTable th:nth-child(6), #resultsTable td:nth-child(6) { width: 140px; }
+  #techTable th:nth-child(1), #techTable td:nth-child(1) { width: 190px; }
+  #techTable th:nth-child(2), #techTable td:nth-child(2) { width: 150px; }
+  #techTable th:nth-child(4), #techTable td:nth-child(4) { width: 190px; }
+  .version-cell { color: var(--accent); font-family: Consolas, "DejaVu Sans Mono", monospace; }
+  .detail-cell { color: var(--text-dim); }
+  .filter-chip.status-only.hidden { display: none; }
   th {
     text-align: left;
     color: var(--text-dim);
@@ -376,7 +405,12 @@
 
 <header>
   <span class="logo">RANSACK</span>
-  <input id="targetInput" class="target-input" type="text"
+  <div class="mode-switch" id="modeSwitch" role="group" aria-label="Qué buscar">
+    <button class="active" data-mode="paths" title="Rutas y ficheros ocultos (ffuf o gobuster)">Rutas</button>
+    <button data-mode="vhosts" title="Otras webs en el mismo servidor (gobuster vhost)">Vhosts</button>
+    <button data-mode="tech" title="Qué software y versiones hay detrás (whatweb)">Tecnologías</button>
+  </div>
+  <input id="targetInput" class="target-input" type="text" aria-label="Objetivo"
          placeholder="https://objetivo.com (o ya con FUZZ en la ruta)">
   <button id="scanBtn" class="btn-scan">Escanear</button>
   <button id="exportBtn" class="icon-btn" title="Exportar informe" disabled>
@@ -400,10 +434,10 @@
   <span id="statusText">Listo</span>
   <div class="filters" id="filters">
     <span class="filter-chip active" data-f="all">Todos</span>
-    <span class="filter-chip" data-f="2xx">2xx</span>
-    <span class="filter-chip" data-f="3xx">3xx</span>
-    <span class="filter-chip" data-f="4xx">4xx</span>
-    <span class="filter-chip" data-f="5xx">5xx</span>
+    <span class="filter-chip status-only" data-f="2xx">2xx</span>
+    <span class="filter-chip status-only" data-f="3xx">3xx</span>
+    <span class="filter-chip status-only" data-f="4xx">4xx</span>
+    <span class="filter-chip status-only" data-f="5xx">5xx</span>
     <span class="filter-chip" data-f="flagged">
       <svg width="11" height="11" viewBox="0 0 24 24" style="vertical-align: -1px; margin-right: 2px;">
         <line x1="4" y1="22" x2="4" y2="2" stroke="currentColor" stroke-width="2"/>
@@ -427,6 +461,17 @@
       </tr>
     </thead>
     <tbody id="resultsBody"></tbody>
+  </table>
+  <table id="techTable" style="display:none">
+    <thead>
+      <tr>
+        <th data-sort="name">Tecnología</th>
+        <th data-sort="version">Versión</th>
+        <th>Detalle</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="techBody"></tbody>
   </table>
   <div class="empty-state" id="emptyState">
     Mete una URL arriba y pulsa Escanear para empezar a buscar rutas ocultas.
@@ -470,6 +515,14 @@
 <script>
 function api(method, ...args) {
   return window.pywebview.api[method](...args);
+}
+
+// Todo lo que devuelve el servidor escaneado (redirecciones, títulos,
+// versiones...) lo controla el objetivo: se escapa siempre antes de pintarlo.
+function esc(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 function copyText(text) {
@@ -571,6 +624,8 @@ let allResults = [];
 let currentFilter = "all";
 let sortKey = "status";
 let sortAsc = true;
+let selectedMode = "paths";  // el modo elegido en el selector
+let resultMode = "paths";    // el modo del escaneo que se está mostrando
 
 const targetInput = document.getElementById("targetInput");
 const scanBtn = document.getElementById("scanBtn");
@@ -578,7 +633,47 @@ const statusbar = document.getElementById("statusbar");
 const statusText = document.getElementById("statusText");
 const resultsTable = document.getElementById("resultsTable");
 const resultsBody = document.getElementById("resultsBody");
+const techTable = document.getElementById("techTable");
+const techBody = document.getElementById("techBody");
 const emptyState = document.getElementById("emptyState");
+
+const MODES = {
+  paths: {
+    placeholder: "https://objetivo.com (o ya con FUZZ en la ruta)",
+    empty: "Mete una URL arriba y pulsa Escanear para empezar a buscar rutas ocultas.",
+    found: n => `${n} rutas encontradas`,
+  },
+  vhosts: {
+    placeholder: "http://objetivo.htb (necesita un dominio, no una IP)",
+    empty: "Mete un dominio arriba y pulsa Escanear para buscar otras webs en el mismo servidor.",
+    found: n => `${n} vhosts encontrados`,
+  },
+  tech: {
+    placeholder: "https://objetivo.com",
+    empty: "Mete una URL arriba y pulsa Escanear para ver qué tecnologías y versiones usa.",
+    found: n => `${n} tecnologías identificadas`,
+  },
+};
+
+document.querySelectorAll("#modeSwitch button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (scanning) return;
+    document.querySelectorAll("#modeSwitch button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    selectedMode = btn.dataset.mode;
+    targetInput.placeholder = MODES[selectedMode].placeholder;
+    if (!allResults.length) emptyState.textContent = MODES[selectedMode].empty;
+  });
+});
+
+// Botones de cada fila: un solo listener que lee la URL de data-*, en vez
+// de meter la URL dentro de un onclick="..." (eso permitía inyectar código).
+document.querySelector("main").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  if (btn.dataset.action === "open") api("open_url", btn.dataset.value);
+  else copyText(btn.dataset.value);
+});
 
 function statusClass(code) {
   if (code >= 200 && code < 300) return "status-2xx";
@@ -594,43 +689,65 @@ function matchesFilter(r) {
   return group === currentFilter;
 }
 
+const FLAG_ICON = `<svg width="11" height="11" viewBox="0 0 24 24" style="vertical-align: -1px;" aria-hidden="true">
+  <line x1="4" y1="22" x2="4" y2="2" stroke="currentColor" stroke-width="2"/>
+  <path d="M4 4h15l-3 4 3 4H4z" fill="currentColor"/>
+</svg>`;
+
+function flagBadge(r) {
+  if (!r.flag) return "";
+  return `<span class="flag-badge flag-${esc(r.flag.risk)}" title="${esc(r.flag.label)} — ${esc(r.flag.reason)}">${FLAG_ICON}</span>`;
+}
+
+function rowClass(r) {
+  return r.flag ? `flagged-row flag-${esc(r.flag.risk)}` : "";
+}
+
 function renderResults() {
   const rows = allResults.filter(matchesFilter);
   rows.sort((a, b) => {
-    const va = a[sortKey], vb = b[sortKey];
-    const cmp = typeof va === "string" ? va.localeCompare(vb) : va - vb;
+    const va = a[sortKey] ?? "", vb = b[sortKey] ?? "";
+    const cmp = typeof va === "string" ? String(va).localeCompare(String(vb)) : va - vb;
     return sortAsc ? cmp : -cmp;
   });
 
+  const isTech = resultMode === "tech";
+  resultsTable.style.display = "none";
+  techTable.style.display = "none";
+
   if (rows.length === 0) {
-    resultsTable.style.display = "none";
     emptyState.style.display = "block";
-    emptyState.textContent = allResults.length
-      ? "Nada coincide con ese filtro."
-      : "Mete una URL arriba y pulsa Escanear para empezar a buscar rutas ocultas.";
+    emptyState.textContent = allResults.length ? "Nada coincide con ese filtro." : MODES[selectedMode].empty;
+    return;
+  }
+  emptyState.style.display = "none";
+
+  if (isTech) {
+    techTable.style.display = "table";
+    techBody.innerHTML = rows.map(r => `
+      <tr class="${rowClass(r)}">
+        <td title="${esc(r.name)}">${flagBadge(r)} ${esc(r.name)}</td>
+        <td class="version-cell" title="${esc(r.version)}">${esc(r.version) || "—"}</td>
+        <td class="detail-cell" title="${esc(r.detail)}">${esc(r.detail) || "—"}</td>
+        <td class="row-actions">
+          ${r.searchsploit ? `<button data-action="copy" data-value="${esc(r.searchsploit)}" title="${esc(r.searchsploit)}">Copiar searchsploit</button>` : ""}
+        </td>
+      </tr>
+    `).join("");
     return;
   }
 
   resultsTable.style.display = "table";
-  emptyState.style.display = "none";
   resultsBody.innerHTML = rows.map(r => `
-    <tr class="${r.flag ? 'flagged-row flag-' + r.flag.risk : ''}">
-      <td><span class="status-pill ${statusClass(r.status)}">${r.status}</span></td>
-      <td class="url-cell" title="${r.url}">
-        ${r.flag ? `<span class="flag-badge flag-${r.flag.risk}" title="${r.flag.label} — ${r.flag.reason}">
-          <svg width="11" height="11" viewBox="0 0 24 24" style="vertical-align: -1px;">
-            <line x1="4" y1="22" x2="4" y2="2" stroke="currentColor" stroke-width="2"/>
-            <path d="M4 4h15l-3 4 3 4H4z" fill="currentColor"/>
-          </svg>
-        </span>` : ""}
-        ${r.url}
-      </td>
-      <td>${r.length}</td>
+    <tr class="${rowClass(r)}">
+      <td><span class="status-pill ${statusClass(r.status)}">${esc(r.status)}</span></td>
+      <td class="url-cell" title="${esc(r.url)}">${flagBadge(r)} ${esc(r.url)}</td>
+      <td>${esc(r.length)}</td>
       <td>${r.words ?? "—"}</td>
-      <td title="${r.redirectlocation || ""}">${r.redirectlocation || "—"}</td>
+      <td title="${esc(r.redirectlocation)}">${esc(r.redirectlocation) || "—"}</td>
       <td class="row-actions">
-        <button onclick="api('open_url', '${r.url}')">Abrir</button>
-        <button onclick="copyText('${r.url}')">Copiar</button>
+        <button data-action="open" data-value="${esc(r.url)}">Abrir</button>
+        <button data-action="copy" data-value="${esc(r.url)}">Copiar</button>
       </td>
     </tr>
   `).join("");
@@ -670,7 +787,7 @@ async function runScan() {
   statusbar.classList.add("scanning");
   statusText.textContent = "Escaneando...";
 
-  const res = await api("run_scan", target);
+  const res = await api("run_scan", target, selectedMode);
 
   scanning = false;
   scanBtn.textContent = "Escanear";
@@ -686,8 +803,19 @@ async function runScan() {
   }
 
   allResults = res.results;
-  statusText.textContent = `${allResults.length} rutas encontradas`;
+  resultMode = res.mode;
+  statusText.textContent = MODES[resultMode].found(allResults.length);
   document.getElementById("exportBtn").disabled = allResults.length === 0;
+
+  // En Tecnologías no hay códigos HTTP por fila: fuera los filtros 2xx/3xx...
+  const isTech = resultMode === "tech";
+  document.querySelectorAll(".filter-chip.status-only").forEach(c => c.classList.toggle("hidden", isTech));
+  if (isTech && currentFilter !== "all" && currentFilter !== "flagged") {
+    currentFilter = "all";
+    document.querySelectorAll("#filters .filter-chip").forEach(c => c.classList.toggle("active", c.dataset.f === "all"));
+  }
+  sortKey = isTech ? "name" : "status";
+  sortAsc = true;
   renderResults();
 }
 

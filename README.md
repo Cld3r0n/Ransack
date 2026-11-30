@@ -3,12 +3,13 @@
 </p>
 
 <h1 align="center">Ransack</h1>
-<p align="center"><i>Web recon GUI for redteam: fuzzing hidden paths with ffuf and gobuster.</i></p>
+<p align="center"><i>Web recon GUI for redteam: hidden paths, virtual hosts and technologies with ffuf, gobuster and whatweb.</i></p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/version-1.1-e11d48?style=for-the-badge">
   <img src="https://img.shields.io/badge/python_3.8+-e11d48?style=for-the-badge">
   <img src="https://img.shields.io/badge/platform_linux_(kali)-e11d48?style=for-the-badge">
-  <img src="https://img.shields.io/badge/engines_ffuf_%7C_gobuster-e11d48?style=for-the-badge">
+  <img src="https://img.shields.io/badge/engines_ffuf_%7C_gobuster_%7C_whatweb-e11d48?style=for-the-badge">
   <img src="https://img.shields.io/badge/license_MIT-e11d48?style=for-the-badge">
 </p>
 
@@ -31,11 +32,18 @@
 <a id="what-is-it"></a>
 ## 📋 What is it
 
-**Ransack** is a desktop GUI for the web recon phase of a pentest: give it a
-URL, it launches `ffuf` or `gobuster` against it with a wordlist, and shows
-you in a live table which routes/files actually exist on that server even
-if they're not linked anywhere visible (admin panels, backups, forgotten
-config files...).
+**Ransack** is a desktop GUI for the web recon phase of a pentest. Give it a
+URL and pick what you want to find:
+
+- **Paths**: launches `ffuf` or `gobuster` with a wordlist and shows you in
+  a live table which routes/files actually exist on that server even if
+  they're not linked anywhere visible (admin panels, backups, forgotten
+  config files...).
+- **Vhosts**: other websites hidden on the same server (`dev.target.htb`,
+  `admin.target.htb`...), with `gobuster vhost`.
+- **Technologies**: what software and versions run behind the site
+  (Apache 2.2.8, PHP 5.2, WordPress...), with `whatweb`, and the
+  `searchsploit` command ready to copy for each exposed version.
 
 > It doesn't invent a new fuzzing technique — it uses the same tools
 > everyone already uses. What it adds is the layer around it: seeing it in
@@ -53,11 +61,29 @@ here: **👉 [github.com/Cld3r0n/ExploitRadar](https://github.com/Cld3r0n/Exploi
   <br><sub><b>This is how it opens — no waiting, no terminal needed</b></sub>
 </p>
 
+## 🆕 What's new in v1.1
+
+Suggested by the community in the comments of the launch post, thanks! 🙌
+
+- **Vhosts mode** (`gobuster vhost`): finds other websites served by the
+  same server, and flags the juicy ones (`dev`, `staging`, `admin`,
+  `jenkins`, `git`...).
+- **Technologies mode** (`whatweb`): identifies server, language, CMS and
+  versions. Every exposed version comes with its `searchsploit` command
+  ready to copy, and CMSs with their own scanner (WordPress → `wpscan`,
+  Joomla → `joomscan`...) are flagged with the next step. Wappalyzer was
+  the original idea, but it stopped being open source in 2023; `whatweb`
+  does the same job, is free and ships with Kali.
+- **Security fix**: data returned by the scanned server (redirects,
+  titles, versions) is now always escaped before being shown, so a
+  malicious target can't inject code into Ransack's window.
+
 ## 🚀 What it does
 
-- Scan a URL straight from the GUI, with two swappable engines: **ffuf**
-  (more flexible and faster, the default) and **gobuster** (alternative,
-  with its own modes).
+- Three modes in one window: **Paths**, **Vhosts** and **Technologies**,
+  switched with one click next to the target field.
+- In Paths mode, two swappable engines: **ffuf** (more flexible and
+  faster, the default) and **gobuster** (alternative).
 - Live results in a table with color-coded HTTP status (200 green,
   301/302 blue, 403 orange, 5xx red).
 - Quick filters by status family (2xx/3xx/4xx/5xx) and sortable columns
@@ -95,7 +121,7 @@ here: **👉 [github.com/Cld3r0n/ExploitRadar](https://github.com/Cld3r0n/Exploi
 
 > **Built for Kali Linux** (or similar), which already ships Python3/GTK3
 > out of the box. In both options below, the installer handles everything
-> else (`ffuf`, `gobuster`, `pywebview`...).
+> else (`ffuf`, `gobuster`, `whatweb`, `pywebview`...).
 
 ### Option A — As a regular app, no terminal afterwards (recommended)
 
@@ -124,7 +150,7 @@ through the application menu:
 git clone https://github.com/Cld3r0n/Ransack.git
 cd Ransack
 pip install --user --break-system-packages -r requirements.txt
-sudo apt install -y ffuf gobuster
+sudo apt install -y ffuf gobuster whatweb
 python3 ransack_app.py
 ```
 
@@ -134,15 +160,18 @@ open it afterwards.
 <a id="usage"></a>
 ## 🧭 Usage
 
-1. Type the target URL at the top (with or without `http(s)://`; if you
-   don't include `FUZZ` in the path, it's appended automatically).
-2. Click **Scan**. The window doesn't freeze while the engine works, and
+1. Pick the mode: **Paths**, **Vhosts** or **Technologies**.
+2. Type the target URL at the top. In Paths mode, if you don't include
+   `FUZZ` in the path, it's appended automatically. Vhosts mode needs a
+   domain name (e.g. `http://target.htb`), not an IP.
+3. Click **Scan**. The window doesn't freeze while the engine works, and
    you can **stop it** halfway by clicking the same button.
-3. Check the table: use the quick filters (2xx/3xx/4xx/5xx/⚑ Flagged) or
+4. Check the table: use the quick filters (2xx/3xx/4xx/5xx/⚑ Flagged) or
    click a column header to sort.
-4. Hover over a ⚑ badge to see why that finding got flagged.
-5. Use **Open**/**Copy** on any row to dig into it further.
-6. When you're done, click the export icon — a dialog opens to choose
+5. Hover over a ⚑ badge to see why that finding got flagged.
+6. Use **Open**/**Copy** on any row to dig into it further (in
+   Technologies mode, **Copy searchsploit**).
+7. When you're done, click the export icon — a dialog opens to choose
    where to save the `.md` report.
 
 <a id="settings"></a>
@@ -153,8 +182,8 @@ between sessions.
 
 | Setting | What it is | Notes |
 |---|---|---|
-| **Engine** | Which tool actually does the fuzzing underneath: ffuf or gobuster | With the same wordlist and target, both find the same thing — the difference is speed, flexibility (ffuf can fuzz any part of the request, not just the path), and gobuster having other modes (subdomains, vhosts) not used here |
-| **Wordlist** | The word list tested as paths | Dropdown with two already installed on Kali by default (`dirb/common.txt` fast, `dirb/big.txt` thorough) + "Custom" to type any other path (e.g. if you install SecLists). It's the same wordlist for any engine, it doesn't change between ffuf and gobuster |
+| **Engine** | Which tool does the fuzzing underneath in **Paths** mode: ffuf or gobuster | With the same wordlist and target, both find the same thing — the difference is speed and flexibility (ffuf can fuzz any part of the request, not just the path). Vhosts mode always uses `gobuster vhost` and Technologies always uses `whatweb` |
+| **Wordlist** | The word list tested as paths (and as subdomains in Vhosts mode) | Dropdown with two already installed on Kali by default (`dirb/common.txt` fast, `dirb/big.txt` thorough) + "Custom" to type any other path (e.g. SecLists' `subdomains-top1million-5000.txt` for vhosts). It's the same wordlist for any engine |
 | **Threads** | How many requests the engine sends in parallel | More threads = faster scan but more aggressive (can overload the target or trigger a WAF/IDS); fewer threads = slower but more discreet |
 | **Timeout** | Max seconds Ransack waits before cancelling a stuck scan | Raise it if you're using a very large wordlist or the target responds slowly |
 
@@ -168,8 +197,8 @@ moment; the change only applies to the next scan you run.
 | File | What it does |
 |---|---|
 | `config.py` | Persistent settings (engine, wordlist, threads, timeout) |
-| `scan_engine.py` | Actually launches ffuf/gobuster, normalizes their output to the same format, and allows cancelling them mid-scan |
-| `recommendations.py` | Detects patterns of interest in found paths and flags them |
+| `scan_engine.py` | Actually launches ffuf, gobuster (dir and vhost) and whatweb, normalizes their output, and allows cancelling them mid-scan |
+| `recommendations.py` | Detects patterns of interest in found paths, vhosts and technologies, and flags them |
 | `report.py` | Puts the findings together into a `.md` report |
 | `ransack_app.py` | Orchestrator — the `Api` class that connects everything to the interface |
 | `ui/index.html` | The whole interface (HTML/CSS/JS with pywebview) |
@@ -185,6 +214,10 @@ moment; the change only applies to the next scan you run.
 - The interesting-findings detection is a list of known patterns, not a
   real vulnerability analysis — it's a shortcut for prioritizing, not a
   security verdict.
+- Vhosts mode needs a domain name; if it doesn't resolve (typical on
+  HackTheBox), add it to `/etc/hosts` first.
+- Technologies mode runs `whatweb` at aggression level 1 (one request,
+  the most discreet): it only sees what the main page reveals.
 - dirsearch isn't included as a third engine on purpose: its JSON output
   has changed shape across versions, and I'd rather not risk guessing the
   parser without being able to test it live.
