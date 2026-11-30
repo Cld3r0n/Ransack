@@ -56,11 +56,6 @@ work on their own or chained together: ExploitRadar finds the open 80/443
 port → Ransack digs into what that web server is hiding.
 **👉 [github.com/Cld3r0n/ExploitRadar](https://github.com/Cld3r0n/ExploitRadar)**
 
-<p align="center">
-  <img src="capturas/portada.png" alt="Ransack just opened" width="85%">
-  <br><sub><b>This is how it opens: pick a mode, type a URL, hit Scan</b></sub>
-</p>
-
 <a id="whats-new"></a>
 ## 🆕 What's new in v1.1
 
@@ -107,7 +102,7 @@ takes well under a second and has no extra dependencies.
 <tr>
 <td align="center" width="50%">
   <img src="capturas/vhosts.png" alt="Vhosts mode" width="100%">
-  <br><sub><b>🌐 Vhosts: other websites on the same server</b></sub>
+  <br><sub><b>🌐 Vhosts: Metasploitable2 hosts a single website, so 0 is the right answer</b></sub>
 </td>
 <td align="center" width="50%">
   <img src="capturas/tecnologias.png" alt="Technologies mode" width="100%">

@@ -644,18 +644,21 @@ const MODES = {
     placeholder: "https://objetivo.com (o ya con FUZZ en la ruta)",
     empty: "Mete una URL arriba y pulsa Escanear para empezar a buscar rutas ocultas.",
     scanning: "Buscando rutas ocultas con el motor elegido en Ajustes...",
+    none: "El escaneo terminó sin encontrar ninguna ruta con esta wordlist.",
     found: n => `${n} rutas encontradas`,
   },
   vhosts: {
     placeholder: "http://objetivo.htb (necesita un dominio, no una IP)",
     empty: "Mete un dominio arriba y pulsa Escanear para buscar otras webs en el mismo servidor.",
     scanning: "Buscando vhosts con gobuster vhost...",
+    none: "No hay vhosts: lo más probable es que este servidor solo sirva una web. Si sospechas que hay más, prueba una lista de subdominios más grande en Ajustes.",
     found: n => `${n} vhosts encontrados`,
   },
   tech: {
     placeholder: "https://objetivo.com",
     empty: "Mete una URL arriba y pulsa Escanear para ver qué tecnologías y versiones usa.",
     scanning: "Identificando tecnologías (cabeceras, cookies y código de la página)...",
+    none: "No se identificó ninguna tecnología.",
     found: n => `${n} tecnologías identificadas`,
   },
 };
@@ -743,7 +746,9 @@ function renderResults() {
 
   if (rows.length === 0) {
     emptyState.style.display = "block";
-    emptyState.textContent = allResults.length ? "Nada coincide con ese filtro." : MODES[selectedMode].empty;
+    if (allResults.length) emptyState.textContent = "Nada coincide con ese filtro.";
+    else if (savedByMode[resultMode]) emptyState.textContent = MODES[resultMode].none;
+    else emptyState.textContent = MODES[selectedMode].empty;
     return;
   }
   emptyState.style.display = "none";

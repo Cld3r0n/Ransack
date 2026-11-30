@@ -56,11 +56,6 @@ Funcionan por separado o encadenados: ExploitRadar encuentra el puerto
 80/443 abierto → Ransack busca lo que esconde ese servidor web.
 **👉 [github.com/Cld3r0n/ExploitRadar](https://github.com/Cld3r0n/ExploitRadar)**
 
-<p align="center">
-  <img src="capturas/portada.png" alt="Ransack recién abierto" width="85%">
-  <br><sub><b>Así se abre: eliges modo, escribes una URL y le das a Escanear</b></sub>
-</p>
-
 <a id="novedades"></a>
 ## 🆕 Novedades de la v1.1
 
@@ -107,7 +102,7 @@ HTTP que tarda menos de un segundo y no necesita instalar nada más.
 <tr>
 <td align="center" width="50%">
   <img src="capturas/vhosts.png" alt="Modo Vhosts" width="100%">
-  <br><sub><b>🌐 Vhosts: otras webs en el mismo servidor</b></sub>
+  <br><sub><b>🌐 Vhosts: Metasploitable2 tiene una sola web, así que 0 es la respuesta correcta</b></sub>
 </td>
 <td align="center" width="50%">
   <img src="capturas/tecnologias.png" alt="Modo Tecnologías" width="100%">
