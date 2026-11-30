@@ -641,16 +641,19 @@ const MODES = {
   paths: {
     placeholder: "https://objetivo.com (o ya con FUZZ en la ruta)",
     empty: "Mete una URL arriba y pulsa Escanear para empezar a buscar rutas ocultas.",
+    scanning: "Buscando rutas ocultas con el motor elegido en Ajustes...",
     found: n => `${n} rutas encontradas`,
   },
   vhosts: {
     placeholder: "http://objetivo.htb (necesita un dominio, no una IP)",
     empty: "Mete un dominio arriba y pulsa Escanear para buscar otras webs en el mismo servidor.",
+    scanning: "Buscando vhosts con gobuster vhost (va más lento que Rutas: cada intento carga la página principal)...",
     found: n => `${n} vhosts encontrados`,
   },
   tech: {
     placeholder: "https://objetivo.com",
     empty: "Mete una URL arriba y pulsa Escanear para ver qué tecnologías y versiones usa.",
+    scanning: "Identificando tecnologías con whatweb...",
     found: n => `${n} tecnologías identificadas`,
   },
 };
@@ -785,7 +788,7 @@ async function runScan() {
   scanning = true;
   scanBtn.textContent = "Detener";
   statusbar.classList.add("scanning");
-  statusText.textContent = "Escaneando...";
+  statusText.textContent = MODES[selectedMode].scanning;
 
   const res = await api("run_scan", target, selectedMode);
 
@@ -804,7 +807,7 @@ async function runScan() {
 
   allResults = res.results;
   resultMode = res.mode;
-  statusText.textContent = MODES[resultMode].found(allResults.length);
+  statusText.textContent = MODES[resultMode].found(allResults.length) + (res.warning ? ` — ${res.warning}` : "");
   document.getElementById("exportBtn").disabled = allResults.length === 0;
 
   // En Tecnologías no hay códigos HTTP por fila: fuera los filtros 2xx/3xx...

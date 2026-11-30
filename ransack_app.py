@@ -64,8 +64,11 @@ class Api:
             annotate = recommendations.annotate
 
         self._scan_handle = scan_engine.ScanHandle()
+        warning = ""
         try:
             results = engine_fn(target_url, self.config, self._scan_handle)
+        except scan_engine.ScanPartial as partial:
+            results, warning = partial.results, str(partial)
         except scan_engine.ScanCancelled:
             return {"cancelled": True}
         except scan_engine.ScanError as e:
@@ -74,7 +77,7 @@ class Api:
             self._scan_handle = None
         results = annotate(results)
         self._last_scan = {"target": target_url, "results": results, "mode": mode}
-        return {"results": results, "mode": mode}
+        return {"results": results, "mode": mode, "warning": warning}
 
     def stop_scan(self):
         if self._scan_handle:

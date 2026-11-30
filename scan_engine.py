@@ -49,9 +49,49 @@ class ScanHandle:
             self.process.terminate()
 
 
+class ScanPartial(Exception):
+    """Se agotó el tiempo, pero la herramienta ya había encontrado cosas:
+    se devuelven en vez de tirarlas."""
+
+    def __init__(self, results, timeout):
+        super().__init__(
+            f"Se agotó el tiempo ({timeout}s): esto es lo encontrado hasta ese momento. "
+            "Sube el timeout en Ajustes o usa una wordlist más pequeña."
+        )
+        self.results = results
+
+
 def _validate_url(url: str) -> None:
     if not _VALID_URL.match(url):
         raise ScanError(f"'{url}' no parece una URL válida (debe empezar por http:// o https://).")
+
+
+# Códigos de terminal (colores, "borrar línea" de la barra de progreso...).
+_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\r")
+
+
+def _run_process(args, config: RansackConfig, handle, tool: str, partial_ok: bool = False):
+    """Lanza la herramienta con cancelación y timeout. Devuelve (stdout,
+    se_agotó_el_tiempo); con partial_ok, un timeout no es error, porque
+    gobuster va escribiendo cada hallazgo según lo encuentra."""
+    handle = handle or ScanHandle()
+    try:
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        handle.process = proc
+        stdout, _ = proc.communicate(timeout=config.timeout)
+        timed_out = False
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        stdout, _ = proc.communicate()
+        if not partial_ok:
+            raise ScanError(f"El escaneo superó el límite de {config.timeout}s y se ha cancelado.")
+        timed_out = True
+    except FileNotFoundError:
+        raise ScanError(f"{tool} no está instalado. Instálalo con: sudo apt install {tool}")
+
+    if handle.cancelled:
+        raise ScanCancelled("Escaneo detenido por el usuario.")
+    return stdout, timed_out
 
 
 def run_ffuf(target_url: str, config: RansackConfig, handle: ScanHandle = None) -> List[Dict]:
@@ -141,24 +181,11 @@ def run_gobuster(target_url: str, config: RansackConfig, handle: ScanHandle = No
         "--no-error",
     ]
 
-    handle = handle or ScanHandle()
-    try:
-        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        handle.process = proc
-        stdout, _ = proc.communicate(timeout=config.timeout)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.communicate()
-        raise ScanError(f"El escaneo superó el límite de {config.timeout}s y se ha cancelado.")
-    except FileNotFoundError:
-        raise ScanError("gobuster no está instalado. Instálalo con: sudo apt install gobuster")
-
-    if handle.cancelled:
-        raise ScanCancelled("Escaneo detenido por el usuario.")
+    stdout, timed_out = _run_process(args, config, handle, "gobuster", partial_ok=True)
 
     results = []
     for line in stdout.splitlines():
-        match = _GOBUSTER_LINE.match(line.strip())
+        match = _GOBUSTER_LINE.match(_ANSI.sub("", line).strip())
         if not match:
             continue
         path, status, size, redirect = match.groups()
@@ -169,6 +196,8 @@ def run_gobuster(target_url: str, config: RansackConfig, handle: ScanHandle = No
             "words": None,  # gobuster no da conteo de palabras, a diferencia de ffuf
             "redirectlocation": redirect or "",
         })
+    if timed_out:
+        raise ScanPartial(results, config.timeout)
     return results
 
 
@@ -176,28 +205,6 @@ ENGINES = {
     "ffuf": run_ffuf,
     "gobuster": run_gobuster,
 }
-
-# Códigos de terminal (colores, "borrar línea" de la barra de progreso...).
-_ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\r")
-
-
-def _run_process(args, config: RansackConfig, handle, tool: str) -> str:
-    """Lanza la herramienta con cancelación y timeout, y devuelve su stdout."""
-    handle = handle or ScanHandle()
-    try:
-        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        handle.process = proc
-        stdout, _ = proc.communicate(timeout=config.timeout)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.communicate()
-        raise ScanError(f"El escaneo superó el límite de {config.timeout}s y se ha cancelado.")
-    except FileNotFoundError:
-        raise ScanError(f"{tool} no está instalado. Instálalo con: sudo apt install {tool}")
-
-    if handle.cancelled:
-        raise ScanCancelled("Escaneo detenido por el usuario.")
-    return stdout
 
 
 # Cambia un poco entre versiones de gobuster, así que se aceptan las variantes:
@@ -234,7 +241,7 @@ def run_gobuster_vhost(target_url: str, config: RansackConfig, handle: ScanHandl
         "-q",
         "--no-error",
     ]
-    stdout = _run_process(args, config, handle, "gobuster")
+    stdout, timed_out = _run_process(args, config, handle, "gobuster", partial_ok=True)
 
     port = f":{parsed.port}" if parsed.port else ""
     results = []
@@ -250,6 +257,8 @@ def run_gobuster_vhost(target_url: str, config: RansackConfig, handle: ScanHandl
             "words": None,
             "redirectlocation": redirect or "",
         })
+    if timed_out:
+        raise ScanPartial(results, config.timeout)
     return results
 
 
