@@ -207,6 +207,8 @@ ENGINES = {
 }
 
 
+VHOST_WORDLIST = Path(__file__).parent / "wordlists" / "vhosts-comunes.txt"
+
 # Cambia un poco entre versiones de gobuster, así que se aceptan las variantes:
 #   Found: dev.objetivo.htb Status: 200 [Size: 1234]
 #   Found: dev.objetivo.htb (Status: 200) [Size: 1234] [--> http://...]
@@ -229,6 +231,11 @@ def run_gobuster_vhost(target_url: str, config: RansackConfig, handle: ScanHandl
         )
 
     wordlist = Path(config.wordlist)
+    # Las wordlists de dirb son de rutas, no de subdominios: con ellas cada
+    # intento obliga al servidor a generar su página principal miles de
+    # veces. Si no se eligió una propia, se usa la lista corta incluida.
+    if wordlist.parent == Path("/usr/share/wordlists/dirb"):
+        wordlist = VHOST_WORDLIST
     if not wordlist.is_file():
         raise ScanError(f"No encuentro la wordlist en '{wordlist}'.")
 

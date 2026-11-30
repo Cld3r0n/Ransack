@@ -208,10 +208,11 @@ tener un dominio real que tu Kali sepa resolver, así que se lo das tú en
    en modo **Rutas** y **Tecnologías**.
 
 > **0 vhosts encontrados no es un error**: solo significa que ese servidor
-> tiene una única web (es el caso de Metasploitable2). Para mejores
-> resultados, usa una wordlist de subdominios, como
-> `subdomains-top1million-5000.txt` de SecLists (Ajustes → Wordlist →
-> Personalizada).
+> tiene una única web (es el caso de Metasploitable2). Por defecto este
+> modo prueba ~150 subdominios típicos (`dev`, `admin`, `staging`,
+> `api`...); para una búsqueda más a fondo, usa una lista de subdominios
+> más grande, como `subdomains-top1million-5000.txt` de SecLists (Ajustes
+> → Wordlist → Personalizada).
 
 <a id="ajustes"></a>
 ## 🔧 Ajustes
@@ -222,7 +223,7 @@ sesiones.
 | Ajuste | Qué es | Notas |
 |---|---|---|
 | **Motor** | Qué herramienta hace el fuzzing por debajo en el modo **Rutas**: ffuf o gobuster | Con la misma wordlist y objetivo, los dos encuentran lo mismo — la diferencia está en velocidad y flexibilidad (ffuf puede fuzzear cualquier parte de la petición, no solo la ruta). El modo Vhosts usa siempre `gobuster vhost` y Tecnologías usa siempre `whatweb` |
-| **Wordlist** | El fichero de palabras que se prueba como ruta (y como subdominio en el modo Vhosts) | Desplegable con dos ya instaladas en Kali de serie (`dirb/common.txt` rápida, `dirb/big.txt` completa) + "Personalizada" para meter cualquier otra ruta a mano (por ejemplo `subdomains-top1million-5000.txt` de SecLists para vhosts). Es la misma wordlist para cualquier motor |
+| **Wordlist** | El fichero de palabras que se prueba como ruta (y como subdominio en el modo Vhosts) | Desplegable con dos ya instaladas en Kali de serie (`dirb/common.txt` rápida, `dirb/big.txt` completa) + "Personalizada" para meter cualquier otra ruta a mano. En el modo **Vhosts**, si dejas una de las de dirb (son listas de rutas, no de subdominios), Ransack usa en su lugar su propia lista corta: `wordlists/vhosts-comunes.txt`, ~150 subdominios típicos, en segundos. Elige "Personalizada" para usar una más grande, como `subdomains-top1million-5000.txt` de SecLists |
 | **Hilos** | Cuántas peticiones manda el motor en paralelo | Más hilos = escaneo más rápido pero más agresivo (puede saturar el objetivo o disparar un WAF/IDS); menos hilos = más lento pero más discreto |
 | **Timeout** | Segundos máximos que espera Ransack antes de cancelar un escaneo colgado | Súbelo si usas una wordlist muy grande o el objetivo responde lento |
 

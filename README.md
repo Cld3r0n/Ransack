@@ -203,8 +203,9 @@ that your Kali can resolve, so you give them one yourself in `/etc/hosts`:
    **Paths** and **Technologies** mode.
 
 > **0 vhosts found isn't an error**: it just means that server only hosts
-> one website (that's the case with Metasploitable2). For better results,
-> use a subdomain wordlist, like SecLists'
+> one website (that's the case with Metasploitable2). By default this
+> mode tries ~150 typical subdomains (`dev`, `admin`, `staging`, `api`...);
+> for a deeper search, use a bigger subdomain list, like SecLists'
 > `subdomains-top1million-5000.txt` (Settings → Wordlist → Custom).
 
 <a id="settings"></a>
@@ -216,7 +217,7 @@ between sessions.
 | Setting | What it is | Notes |
 |---|---|---|
 | **Engine** | Which tool does the fuzzing underneath in **Paths** mode: ffuf or gobuster | With the same wordlist and target, both find the same thing — the difference is speed and flexibility (ffuf can fuzz any part of the request, not just the path). Vhosts mode always uses `gobuster vhost` and Technologies always uses `whatweb` |
-| **Wordlist** | The word list tested as paths (and as subdomains in Vhosts mode) | Dropdown with two already installed on Kali by default (`dirb/common.txt` fast, `dirb/big.txt` thorough) + "Custom" to type any other path (e.g. SecLists' `subdomains-top1million-5000.txt` for vhosts). It's the same wordlist for any engine |
+| **Wordlist** | The word list tested as paths (and as subdomains in Vhosts mode) | Dropdown with two already installed on Kali by default (`dirb/common.txt` fast, `dirb/big.txt` thorough) + "Custom" to type any other path. In **Vhosts** mode, if you keep one of the dirb lists (they're path lists, not subdomain lists), Ransack uses its own short list instead: `wordlists/vhosts-comunes.txt`, ~150 typical subdomains, done in seconds. Pick "Custom" to use a bigger one, like SecLists' `subdomains-top1million-5000.txt` |
 | **Threads** | How many requests the engine sends in parallel | More threads = faster scan but more aggressive (can overload the target or trigger a WAF/IDS); fewer threads = slower but more discreet |
 | **Timeout** | Max seconds Ransack waits before cancelling a stuck scan | Raise it if you're using a very large wordlist or the target responds slowly |
 
