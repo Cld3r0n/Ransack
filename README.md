@@ -6,7 +6,6 @@
 <p align="center"><i>Web recon GUI for redteam: hidden paths, virtual hosts and technologies, in one window.</i></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.1-e11d48?style=for-the-badge">
   <img src="https://img.shields.io/badge/python_3.8+-e11d48?style=for-the-badge">
   <img src="https://img.shields.io/badge/platform_linux_(kali)-e11d48?style=for-the-badge">
   <img src="https://img.shields.io/badge/engines_ffuf_%7C_gobuster-e11d48?style=for-the-badge">
@@ -20,7 +19,6 @@
 
 <p align="center">
   <a href="#what-is-it"><img src="https://img.shields.io/badge/what_is_it-1a1a1a?style=for-the-badge"></a>
-  <a href="#whats-new"><img src="https://img.shields.io/badge/what's_new-1a1a1a?style=for-the-badge"></a>
   <a href="#installation"><img src="https://img.shields.io/badge/installation-1a1a1a?style=for-the-badge"></a>
   <a href="#usage"><img src="https://img.shields.io/badge/usage-1a1a1a?style=for-the-badge"></a>
   <a href="#settings"><img src="https://img.shields.io/badge/settings-1a1a1a?style=for-the-badge"></a>
@@ -56,41 +54,6 @@ work on their own or chained together: ExploitRadar finds the open 80/443
 port → Ransack digs into what that web server is hiding.
 **👉 [github.com/Cld3r0n/ExploitRadar](https://github.com/Cld3r0n/ExploitRadar)**
 
-<a id="whats-new"></a>
-## 🆕 What's new in v1.1
-
-Suggested by the community in the comments of the launch post. Thanks! 🙌
-
-- **Vhosts mode**: finds other websites served by the same server and
-  flags the juicy ones (`dev`, `staging`, `admin`, `jenkins`, `git`...).
-  It ships with its own list of ~140 typical subdomains, so it takes
-  seconds instead of minutes.
-- **Technologies mode**, Wappalyzer-style: reads what the site already
-  says about itself (`Server` and `X-Powered-By` headers, cookies like
-  `PHPSESSID`, the `generator` meta tag, the scripts it loads). Each
-  exposed version comes with its `searchsploit` command ready to copy, and
-  CMSs with their own scanner get the next step flagged (WordPress →
-  `wpscan`, Joomla → `joomscan`...).
-- **Each mode remembers its last scan**: switch from Technologies to Paths
-  and back without losing anything. The report exports whatever mode
-  you're looking at.
-- **If a scan times out, what was found isn't lost**: you get the partial
-  results with a warning.
-- **Security fix**: data returned by the scanned server (redirects,
-  titles, versions) is always escaped before being shown, so a malicious
-  target can't inject code into Ransack's window.
-
-<details>
-<summary><b>Why not whatweb or Wappalyzer?</b></summary>
-<br>
-
-`whatweb` was the first choice, but the version shipped with Kali (0.6.4)
-got stuck at 100% CPU for minutes without even connecting to the target,
-and froze the whole machine. Wappalyzer stopped being open source in 2023.
-So Technologies mode is built into Ransack: a single HTTP request that
-takes well under a second and has no extra dependencies.
-</details>
-
 ## 🎬 See it in action
 
 <p align="center">
@@ -116,6 +79,18 @@ takes well under a second and has no extra dependencies.
 - **Three modes in one window**: Paths, Vhosts and Technologies.
 - **Two engines in Paths mode**: **ffuf** (faster and more flexible, the
   default) and **gobuster**, switchable in Settings.
+- **Vhosts mode with its own subdomain list** (~140 typical names), so it
+  takes seconds instead of minutes.
+- **Technologies mode, Wappalyzer-style**: reads what the site already
+  says about itself (`Server` and `X-Powered-By` headers, cookies like
+  `PHPSESSID`, the `generator` meta tag, the scripts it loads). Each
+  exposed version comes with its `searchsploit` command ready to copy, and
+  CMSs with their own scanner get the next step flagged (WordPress →
+  `wpscan`, Joomla → `joomscan`...).
+- **Each mode remembers its last scan**: switch between them without
+  losing anything.
+- **Timeouts don't throw your results away**: you get what was found so
+  far, with a warning.
 - **Color-coded HTTP status** (2xx green, 3xx blue, 4xx orange, 5xx red)
   and quick filters by status family.
 - **Automatic flagging of interesting findings** with the reason why: in
@@ -130,6 +105,20 @@ takes well under a second and has no extra dependencies.
 - **Its own window**: custom title bar, icon, drag, resize and maximize.
 - **Single instance**: it won't open twice by accident, and it doesn't
   leave processes running in the background when you close it.
+- **Safe with hostile targets**: everything the scanned server returns
+  (redirects, titles, versions) is escaped before being shown, so a
+  malicious site can't inject code into Ransack's window.
+
+<details>
+<summary><b>Why not whatweb or Wappalyzer?</b></summary>
+<br>
+
+The version of `whatweb` shipped with Kali (0.6.4) can get stuck at 100%
+CPU for minutes without even connecting to the target, freezing the whole
+machine, and Wappalyzer is no longer open source. That's why Technologies
+mode is built into Ransack: a single HTTP request that takes well under a
+second and needs nothing else installed.
+</details>
 
 ## 📊 How is this different from doing it by hand?
 
