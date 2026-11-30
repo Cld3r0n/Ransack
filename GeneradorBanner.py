@@ -61,5 +61,5 @@ def make_banner(tag: str, out_path: str) -> None:
     print(f"{out_path} generado")
 
 
-make_banner("Web recon for redteam: hidden paths with ffuf and gobuster", "banner.png")
-make_banner("Recon web para redteam: rutas ocultas con ffuf y gobuster", "banner-es.png")
+make_banner("Web recon for redteam: hidden paths, vhosts and technologies", "banner.png")
+make_banner("Recon web para redteam: rutas ocultas, vhosts y tecnologías", "banner-es.png")

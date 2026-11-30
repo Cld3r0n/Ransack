@@ -50,7 +50,7 @@ class Api:
         # tamaño/posición "normal" a los que volver al restaurar — se
         # mantienen al día mientras la ventana no está maximizada
         self._geom = {"width": 1000, "height": 650, "x": None, "y": None}
-        self._last_scan = None  # {"target": ..., "results": [...]} -- para poder exportarlo
+        self._scans = {}  # último escaneo de cada modo -- para poder exportar el que se esté viendo
         self._scan_handle = None  # el escaneo activo ahora mismo, si lo hay -- para poder detenerlo
 
     def run_scan(self, target_url: str, mode: str = "paths"):
@@ -76,21 +76,20 @@ class Api:
         finally:
             self._scan_handle = None
         results = annotate(results)
-        self._last_scan = {"target": target_url, "results": results, "mode": mode}
+        self._scans[mode] = {"target": target_url, "results": results}
         return {"results": results, "mode": mode, "warning": warning}
 
     def stop_scan(self):
         if self._scan_handle:
             self._scan_handle.cancel()
 
-    def generate_report(self):
-        if not self._last_scan:
-            return {"error": "Todavía no se ha escaneado nada."}
-        markdown = report.generate_report(
-            self._last_scan["target"], self._last_scan["results"], self._last_scan["mode"]
-        )
-        safe_name = "".join(c if c.isalnum() else "_" for c in self._last_scan["target"])[:60]
-        default_name = f"ransack-informe-{safe_name}.md"
+    def generate_report(self, mode="paths"):
+        scan = self._scans.get(mode)
+        if not scan:
+            return {"error": "Todavía no se ha escaneado nada en este modo."}
+        markdown = report.generate_report(scan["target"], scan["results"], mode)
+        safe_name = "".join(c if c.isalnum() else "_" for c in scan["target"])[:60]
+        default_name = f"ransack-informe-{mode}-{safe_name}.md"
 
         selection = self._window.create_file_dialog(
             webview.SAVE_DIALOG,

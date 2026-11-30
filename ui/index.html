@@ -282,6 +282,8 @@
   tr.flagged-row td { background: rgba(225, 29, 72, 0.05); }
   tr.flag-alta td:first-child { border-left: 2px solid var(--fail); }
   tr.flag-media td:first-child { border-left: 2px solid var(--forbidden); }
+  /* el flex va en un div DENTRO de la celda: si se pone en el propio td,
+     deja de comportarse como celda y las líneas de la fila se descuadran */
   .row-actions { display: flex; gap: 6px; }
   .row-actions button {
     background: transparent;
@@ -539,7 +541,7 @@ function copyText(text) {
 }
 
 document.getElementById("exportBtn").addEventListener("click", async () => {
-  const res = await api("generate_report");
+  const res = await api("generate_report", resultMode);
   statusText.textContent = res.error ? "Error: " + res.error : `Informe guardado en ${res.path}`;
 });
 
@@ -658,6 +660,27 @@ const MODES = {
   },
 };
 
+// Cada modo guarda su último escaneo: cambiar de pestaña no borra lo de las otras.
+const savedByMode = {};
+
+function showMode(mode) {
+  const saved = savedByMode[mode];
+  resultMode = mode;
+  allResults = saved ? saved.results : [];
+  statusText.textContent = saved ? saved.status : "Listo";
+  if (saved) targetInput.value = saved.target;
+  document.getElementById("exportBtn").disabled = allResults.length === 0;
+
+  // En Tecnologías no hay códigos HTTP por fila: fuera los filtros 2xx/3xx...
+  const isTech = mode === "tech";
+  document.querySelectorAll(".filter-chip.status-only").forEach(c => c.classList.toggle("hidden", isTech));
+  currentFilter = "all";
+  document.querySelectorAll("#filters .filter-chip").forEach(c => c.classList.toggle("active", c.dataset.f === "all"));
+  sortKey = isTech ? "name" : "status";
+  sortAsc = true;
+  renderResults();
+}
+
 document.querySelectorAll("#modeSwitch button").forEach(btn => {
   btn.addEventListener("click", () => {
     if (scanning) return;
@@ -665,7 +688,7 @@ document.querySelectorAll("#modeSwitch button").forEach(btn => {
     btn.classList.add("active");
     selectedMode = btn.dataset.mode;
     targetInput.placeholder = MODES[selectedMode].placeholder;
-    if (!allResults.length) emptyState.textContent = MODES[selectedMode].empty;
+    showMode(selectedMode);
   });
 });
 
@@ -732,9 +755,9 @@ function renderResults() {
         <td title="${esc(r.name)}">${flagBadge(r)} ${esc(r.name)}</td>
         <td class="version-cell" title="${esc(r.version)}">${esc(r.version) || "—"}</td>
         <td class="detail-cell" title="${esc(r.detail)}">${esc(r.detail) || "—"}</td>
-        <td class="row-actions">
+        <td><div class="row-actions">
           ${r.searchsploit ? `<button data-action="copy" data-value="${esc(r.searchsploit)}" title="${esc(r.searchsploit)}">Copiar searchsploit</button>` : ""}
-        </td>
+        </div></td>
       </tr>
     `).join("");
     return;
@@ -748,10 +771,10 @@ function renderResults() {
       <td>${esc(r.length)}</td>
       <td>${r.words ?? "—"}</td>
       <td title="${esc(r.redirectlocation)}">${esc(r.redirectlocation) || "—"}</td>
-      <td class="row-actions">
+      <td><div class="row-actions">
         <button data-action="open" data-value="${esc(r.url)}">Abrir</button>
         <button data-action="copy" data-value="${esc(r.url)}">Copiar</button>
-      </td>
+      </div></td>
     </tr>
   `).join("");
 }
@@ -805,21 +828,12 @@ async function runScan() {
     return;
   }
 
-  allResults = res.results;
-  resultMode = res.mode;
-  statusText.textContent = MODES[resultMode].found(allResults.length) + (res.warning ? ` — ${res.warning}` : "");
-  document.getElementById("exportBtn").disabled = allResults.length === 0;
-
-  // En Tecnologías no hay códigos HTTP por fila: fuera los filtros 2xx/3xx...
-  const isTech = resultMode === "tech";
-  document.querySelectorAll(".filter-chip.status-only").forEach(c => c.classList.toggle("hidden", isTech));
-  if (isTech && currentFilter !== "all" && currentFilter !== "flagged") {
-    currentFilter = "all";
-    document.querySelectorAll("#filters .filter-chip").forEach(c => c.classList.toggle("active", c.dataset.f === "all"));
-  }
-  sortKey = isTech ? "name" : "status";
-  sortAsc = true;
-  renderResults();
+  savedByMode[res.mode] = {
+    results: res.results,
+    target,
+    status: MODES[res.mode].found(res.results.length) + (res.warning ? ` — ${res.warning}` : ""),
+  };
+  showMode(res.mode);
 }
 
 scanBtn.addEventListener("click", runScan);
