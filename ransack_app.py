@@ -57,7 +57,7 @@ class Api:
         if mode == "vhosts":
             engine_fn, annotate = scan_engine.run_gobuster_vhost, recommendations.annotate_vhosts
         elif mode == "tech":
-            engine_fn, annotate = scan_engine.run_whatweb, recommendations.annotate_tech
+            engine_fn, annotate = scan_engine.run_tech, recommendations.annotate_tech
         else:
             mode = "paths"
             engine_fn = scan_engine.ENGINES.get(self.config.engine, scan_engine.run_ffuf)

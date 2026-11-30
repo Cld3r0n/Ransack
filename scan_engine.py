@@ -1,18 +1,23 @@
-"""Motor de escaneo: lanza ffuf, gobuster o whatweb contra un objetivo y
-normaliza sus resultados, para que a la GUI le dé igual cuál se usó.
+"""Motor de escaneo: lanza ffuf o gobuster contra un objetivo (o detecta
+tecnologías por su cuenta) y normaliza los resultados, para que a la GUI le
+dé igual cuál se usó.
 
 Tres modos:
 - Rutas: ffuf o gobuster dir (a elegir en Ajustes).
 - Vhosts: gobuster vhost (otras webs servidas por el mismo servidor).
-- Tecnologías: whatweb (qué software y versiones hay detrás de la web).
+- Tecnologías: detección propia con una sola petición HTTP.
 
-ffuf y whatweb sacan JSON nativo. gobuster no tiene un formato JSON
-estable entre versiones, así que se parsea su salida de texto con regex.
+ffuf saca JSON nativo. gobuster no tiene un formato JSON estable entre
+versiones, así que se parsea su salida de texto con regex.
 """
+import html
 import json
 import re
+import ssl
 import subprocess
 import tempfile
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Dict, List
 from urllib.parse import urlparse
@@ -269,69 +274,128 @@ def run_gobuster_vhost(target_url: str, config: RansackConfig, handle: ScanHandl
     return results
 
 
-# Plugins de whatweb que no dicen nada útil sobre el objetivo.
-_WHATWEB_NOISE = {"IP", "Country"}
+# --- Detección de tecnologías propia (estilo Wappalyzer) ---
+# Se usaba whatweb, pero la 0.6.4 de Kali se quedaba al 100% de CPU sin
+# llegar a conectar ("execution expired") y dejaba la máquina colgada.
+# Esto hace UNA sola petición y lee lo que la web ya cuenta de sí misma.
+
+_PRODUCT_TOKEN = re.compile(r"([A-Za-z][\w.\-]*)/(\d[\w.\-]*)")
+_PARENS = re.compile(r"\(([^)]*)\)")
+_COOKIE_TECH = [
+    ("phpsessid", "PHP"),
+    ("jsessionid", "Java (servlets)"),
+    ("asp.net_sessionid", "ASP.NET"),
+    ("laravel_session", "Laravel"),
+    ("ci_session", "CodeIgniter"),
+    ("connect.sid", "Express (Node.js)"),
+    ("wordpress_", "WordPress"),
+    ("wp-settings", "WordPress"),
+]
+_BODY_TECH = [
+    (re.compile(r"/wp-content/|/wp-includes/", re.I), "WordPress"),
+    (re.compile(r"Joomla!|/media/jui/", re.I), "Joomla"),
+    (re.compile(r"Drupal\.settings|/sites/default/files/", re.I), "Drupal"),
+    (re.compile(r"phpMyAdmin", re.I), "phpMyAdmin"),
+    (re.compile(r"bootstrap(?:\.min)?\.(?:css|js)", re.I), "Bootstrap"),
+]
+_JQUERY = re.compile(r"jquery[.\-]?(\d+\.\d+(?:\.\d+)?)(?:\.min)?\.js", re.I)
+_META_TAG = re.compile(r"<meta\b[^>]*>", re.I)
+_TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
+_MAX_BODY = 512 * 1024
 
 
-def _parse_whatweb_json(text: str) -> List[Dict]:
-    """whatweb escribe un array JSON (con un {} vacío al final). Si una
-    versión lo escribe distinto, se intenta objeto a objeto, línea a línea."""
+def _fetch(url: str, timeout: int):
+    """GET con redirecciones, sin verificar el certificado (es un objetivo
+    de pentest: lo normal es que sea autofirmado). Devuelve estado,
+    cabeceras, cuerpo y URL final; un 403/404 también vale, trae cabeceras."""
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Ransack"})
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
     try:
-        data = json.loads(text)
-    except json.JSONDecodeError:
-        data = []
-        for line in text.splitlines():
-            line = line.strip().rstrip(",")
-            if line.startswith("{"):
-                try:
-                    data.append(json.loads(line))
-                except json.JSONDecodeError:
-                    pass
-    return data if isinstance(data, list) else [data]
+        try:
+            response = urllib.request.urlopen(request, timeout=timeout, context=context)
+        except urllib.error.HTTPError as e:
+            response = e
+        body = response.read(_MAX_BODY).decode("utf-8", errors="replace")
+        return response.getcode(), response.headers, body, response.geturl()
+    except (urllib.error.URLError, OSError) as e:
+        reason = getattr(e, "reason", e)
+        raise ScanError(f"No se pudo conectar con {url}: {reason}")
 
 
-def run_whatweb(target_url: str, config: RansackConfig, handle: ScanHandle = None) -> List[Dict]:
-    """Identifica qué tecnologías (servidor, lenguaje, CMS, frameworks) y
-    versiones hay detrás de la web. Modo de agresividad 1: una sola petición
-    por URL, lo más discreto."""
-    base_url = target_url.replace("/FUZZ", "").replace("FUZZ", "").rstrip("/")
+def _split_name_version(text: str):
+    """'WordPress 6.4.2' -> ('WordPress', '6.4.2'); 'Joomla! - Open Source' -> (texto, '')."""
+    match = re.match(r"(.+?)\s+v?(\d[\w.\-]*)$", text.strip())
+    return (match.group(1), match.group(2)) if match else (text.strip(), "")
+
+
+def run_tech(target_url: str, config: RansackConfig, handle: ScanHandle = None) -> List[Dict]:
+    """Identifica servidor, lenguaje, CMS y librerías leyendo cabeceras,
+    cookies, la etiqueta generator y los scripts de la página principal."""
+    base_url = target_url.replace("/FUZZ", "").replace("FUZZ", "").rstrip("/") or target_url
     _validate_url(base_url)
 
-    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
-        output_path = Path(tmp.name)
+    status, headers, body, final_url = _fetch(base_url, min(config.timeout, 15))
+    if handle is not None and handle.cancelled:
+        raise ScanCancelled("Escaneo detenido por el usuario.")
 
-    args = [
-        "whatweb",
-        "--color=never",
-        "-q",
-        "-a", "1",
-        f"--log-json={output_path}",
-        base_url,
-    ]
-    try:
-        _run_process(args, config, handle, "whatweb")
-        text = output_path.read_text() if output_path.exists() else ""
-    finally:
-        output_path.unlink(missing_ok=True)
+    found: Dict[str, Dict] = {}
 
-    seen = set()
-    results = []
-    for entry in _parse_whatweb_json(text):
-        for name, info in (entry.get("plugins") or {}).items():
-            if name in _WHATWEB_NOISE:
-                continue
-            version = ", ".join(info.get("version", []))
-            if (name, version) in seen:
-                continue  # whatweb repite plugins si sigue una redirección
-            seen.add((name, version))
-            detail = info.get("string", []) + info.get("os", []) + info.get("module", [])
-            results.append({
-                "name": name,
-                "version": version,
-                "detail": "; ".join(str(d) for d in detail)[:200],
-                "url": entry.get("target", base_url),
-                "status": entry.get("http_status"),
-            })
-    if not results:
-        raise ScanError("whatweb no identificó nada. Revisa que la URL sea accesible.")
-    return results
+    def add(name, version="", detail=""):
+        name = name.strip()
+        if not name:
+            return
+        current = found.get(name.lower())
+        if current and (current["version"] or not version):
+            return  # ya estaba, y la que había tenía igual o más información
+        found[name.lower()] = {
+            "name": name, "version": version, "detail": detail[:200],
+            "url": final_url, "status": status,
+        }
+
+    for header in ("Server", "X-Powered-By", "X-AspNet-Version", "X-Generator"):
+        value = headers.get(header)
+        if not value:
+            continue
+        detail = f"{header}: {value}"
+        tokens = _PRODUCT_TOKEN.findall(value)
+        if header == "X-AspNet-Version":
+            add("ASP.NET", value.strip(), detail)
+        elif tokens:
+            for name, version in tokens:
+                add(name, version, detail)
+        else:
+            add(_PARENS.sub("", value).strip() or value, "", detail)
+        if header == "Server":
+            for os_name in _PARENS.findall(value):
+                add(os_name, "", "Sistema operativo según la cabecera Server")
+
+    for cookie in headers.get_all("Set-Cookie") or []:
+        cookie_name = cookie.split("=", 1)[0].strip().lower()
+        for prefix, tech in _COOKIE_TECH:
+            if cookie_name.startswith(prefix):
+                add(tech, "", f"Cookie {cookie_name}")
+
+    for tag in _META_TAG.findall(body):
+        if re.search(r"""name\s*=\s*["']generator["']""", tag, re.I):
+            content = re.search(r"""content\s*=\s*["']([^"']+)""", tag, re.I)
+            if content:
+                name, version = _split_name_version(html.unescape(content.group(1)))
+                add(name, version, "Etiqueta <meta name=\"generator\">")
+
+    for pattern, tech in _BODY_TECH:
+        if pattern.search(body):
+            add(tech, "", "Aparece en el código de la página")
+
+    jquery = _JQUERY.search(body)
+    if jquery:
+        add("jQuery", jquery.group(1), "Script cargado por la página")
+
+    title = _TITLE.search(body)
+    if title:
+        add("Título de la página", "", html.unescape(" ".join(title.group(1).split())))
+
+    if not found:
+        raise ScanError("No se identificó ninguna tecnología: la web no revela nada en cabeceras ni código.")
+    return list(found.values())

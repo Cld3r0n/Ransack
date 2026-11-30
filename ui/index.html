@@ -408,7 +408,7 @@
   <div class="mode-switch" id="modeSwitch" role="group" aria-label="Qué buscar">
     <button class="active" data-mode="paths" title="Rutas y ficheros ocultos (ffuf o gobuster)">Rutas</button>
     <button data-mode="vhosts" title="Otras webs en el mismo servidor (gobuster vhost)">Vhosts</button>
-    <button data-mode="tech" title="Qué software y versiones hay detrás (whatweb)">Tecnologías</button>
+    <button data-mode="tech" title="Qué software y versiones hay detrás de la web">Tecnologías</button>
   </div>
   <input id="targetInput" class="target-input" type="text" aria-label="Objetivo"
          placeholder="https://objetivo.com (o ya con FUZZ en la ruta)">
@@ -653,7 +653,7 @@ const MODES = {
   tech: {
     placeholder: "https://objetivo.com",
     empty: "Mete una URL arriba y pulsa Escanear para ver qué tecnologías y versiones usa.",
-    scanning: "Identificando tecnologías con whatweb...",
+    scanning: "Identificando tecnologías (cabeceras, cookies y código de la página)...",
     found: n => `${n} tecnologías identificadas`,
   },
 };

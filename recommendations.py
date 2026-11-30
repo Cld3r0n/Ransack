@@ -103,9 +103,11 @@ def annotate_tech(results):
         if tip:
             label, reason, risk = tip
             r["flag"] = {"label": label, "reason": reason, "risk": risk}
-        if r["version"]:
-            first_version = r["version"].split(",")[0].strip()
-            r["searchsploit"] = f"searchsploit {r['name']} {first_version}"
+        # "5.2.4-2ubuntu5.10" -> "5.2.4": searchsploit busca por versión de
+        # upstream, el sufijo de la distro solo estorba.
+        numeric = re.match(r"\d+(?:\.\d+)*", r["version"])
+        if numeric:
+            r["searchsploit"] = f"searchsploit {r['name']} {numeric.group(0)}"
             if not r["flag"]:
                 r["flag"] = {
                     "label": "Versión expuesta",
